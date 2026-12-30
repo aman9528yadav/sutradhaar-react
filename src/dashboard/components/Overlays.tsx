@@ -1,0 +1,96 @@
+import React from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTheme } from '../theme/ThemeContext';
+import { FONTS, monoText } from '../theme/tokens';
+import { AppStore } from '../logic/useAppStore';
+
+export const DynamicToast: React.FC<{ store: AppStore }> = ({ store }) => {
+  const { theme } = useTheme();
+  if (!store.toast) return null;
+
+  const fadeAnim = React.useMemo(() => new Animated.Value(1), []);
+  React.useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 0, duration: 300, useNativeDriver: false }).start();
+  }, [fadeAnim, store.toast]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.toast,
+        { opacity: fadeAnim, backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
+      ]}
+    >
+      <View style={styles.toastRow}>
+        <Text style={monoText({ fontSize: 11, color: theme.limeText })}>{store.toast.icon}</Text>
+        <Text style={[styles.toastMsg, { color: theme.text }]}>{store.toast.msg}</Text>
+      </View>
+    </Animated.View>
+  );
+};
+
+export const NotificationsSheet: React.FC<{ store: AppStore }> = ({ store }) => {
+  const { theme } = useTheme();
+  if (!store.showNotifications) return null;
+
+  const notifs = store.notificationsList;
+  const tagColors: Record<string, { bg: string; text: string }> = {
+    WARRANTY: { bg: theme.amberBg, text: theme.amberText },
+    PANCHANG: { bg: theme.skyBg, text: theme.skyText },
+    FINANCE: { bg: theme.limeBg, text: theme.limeText },
+    MANDI: { bg: theme.emeraldText, text: '#FFFFFF' },
+  };
+
+  return (
+    <View style={styles.sheetBackdrop}>
+      <Pressable style={styles.sheetClose} onPress={() => store.showNotifications && null} />
+      <View style={[styles.sheet, { backgroundColor: theme.screenBg, borderColor: theme.border }]}>
+        <Text style={[styles.sheetTitle, { color: theme.text }]}>Notifications ({notifs.length})</Text>
+        {notifs.map((n: { id: string; tag: string; title: string; desc: string }) => {
+          const colors = tagColors[n.tag] || { bg: theme.surfaceSubtle, text: theme.text };
+          return (
+            <Pressable key={n.id} onPress={() => store.dismissNotification(n.id)} style={styles.notifRow}>
+              <View style={[styles.notifTag, { backgroundColor: colors.bg }]}>
+                <Text style={monoText({ fontSize: 8, color: colors.text })}>{n.tag}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.notifTitle, { color: theme.text }]}>{n.title}</Text>
+                <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>{n.desc}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  toast: {
+    position: 'absolute',
+    top: 60,
+    left: 16,
+    right: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    zIndex: 100,
+  },
+  toastRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  toastMsg: { fontFamily: FONTS.sansBold, fontSize: 11 },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+    zIndex: 200,
+  },
+  sheetClose: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  sheet: { padding: 16, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  sheetTitle: { fontFamily: FONTS.sansExtraBold, fontSize: 16, marginBottom: 4 },
+  notifRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
+  notifTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
+  notifTitle: { fontFamily: FONTS.sansBold, fontSize: 12 },
+});

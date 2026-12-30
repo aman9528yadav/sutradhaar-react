@@ -1,0 +1,532 @@
+import React from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
+  BookOpen,
+  CalendarDays,
+  ChevronRight,
+  Clock,
+  Columns2,
+  Copy,
+  Eye,
+  EyeOff,
+  FileText,
+  Globe2,
+  Lock,
+  Percent,
+  Pin,
+  QrCode,
+  Receipt,
+  RotateCcw,
+  Rows3,
+  SlidersHorizontal,
+  Sprout,
+  Timer,
+  TrendingUp,
+  Wallet,
+  Watch,
+  Wifi,
+  Zap,
+} from 'lucide-react-native';
+import { useTheme } from '../theme/ThemeContext';
+import { FONTS, RADII, TOOL_GRADIENTS, monoText } from '../theme/tokens';
+import { BentoCard, LimeButton3D, MiniRing, SquircleIcon } from '../theme/surfaces';
+import { AppStore } from '../logic/useAppStore';
+import { ALL_TOOLS } from '../logic/toolsData';
+
+export const WidgetCustomizer: React.FC<{ store: AppStore }> = ({ store }) => {
+  const { theme } = useTheme();
+  return (
+    <BentoCard contentStyle={{ padding: 14, gap: 10 }}>
+      <View style={styles.rowBetween}>
+        <View style={styles.rowCenterGap}>
+          <SlidersHorizontal size={16} color={theme.limeText} />
+          <Text style={[styles.cardHeading, { color: theme.text }]}>Customize Dashboard</Text>
+        </View>
+        <View style={styles.rowCenterGap}>
+          <Pressable
+            onPress={() => store.setIsCompactDensity((d) => !d)}
+            style={[styles.miniPill, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}
+          >
+            {store.isCompactDensity ? <Rows3 size={11} color={theme.skyText} /> : <Columns2 size={11} color={theme.textMuted} />}
+            <Text style={monoText({ fontSize: 9, color: store.isCompactDensity ? theme.skyText : theme.textMuted })}>
+              {store.isCompactDensity ? 'Compact' : 'Comfy'}
+            </Text>
+          </Pressable>
+          <Pressable onPress={store.resetDashboardLayout}>
+            <Text style={monoText({ fontSize: 9, color: theme.amberText })}>Reset</Text>
+          </Pressable>
+          <LimeButton3D onPress={() => store.setIsCustomizingDashboard(false)} contentStyle={{ paddingHorizontal: 8, paddingVertical: 4 }} radius={8}>
+            <Text style={monoText({ fontSize: 9, color: '#090B10' })}>Done</Text>
+          </LimeButton3D>
+        </View>
+      </View>
+
+      <View style={{ gap: 6 }}>
+        {store.widgetConfig.map((w, idx) => (
+          <View key={w.id} style={[styles.customRow, { backgroundColor: theme.surfaceSubtle }]}>
+            <Pressable onPress={() => store.toggleWidgetVisibility(w.id)} style={[styles.rowCenterGap, { flex: 1 }]}>
+              {w.visible ? <Eye size={14} color={theme.limeText} /> : <EyeOff size={14} color={theme.textSubtle} />}
+              <Text style={[styles.customLabel, { color: w.visible ? theme.text : theme.textSubtle, textDecorationLine: w.visible ? 'none' : 'line-through' }]}>
+                {w.label}
+              </Text>
+            </Pressable>
+            <View style={{ flexDirection: 'row', gap: 4 }}>
+              <Pressable disabled={idx === 0} onPress={() => store.moveWidgetOrder(idx, -1)} style={[styles.orderBtn, { opacity: idx === 0 ? 0.3 : 1, backgroundColor: theme.surfaceHover }]}>
+                <ArrowUp size={12} color={theme.text} />
+              </Pressable>
+              <Pressable
+                disabled={idx === store.widgetConfig.length - 1}
+                onPress={() => store.moveWidgetOrder(idx, 1)}
+                style={[styles.orderBtn, { opacity: idx === store.widgetConfig.length - 1 ? 0.3 : 1, backgroundColor: theme.surfaceHover }]}
+              >
+                <ArrowDown size={12} color={theme.text} />
+              </Pressable>
+            </View>
+          </View>
+        ))}
+      </View>
+    </BentoCard>
+  );
+};
+
+export const QuickAppsWidget: React.FC<{ store: AppStore }> = ({ store }) => {
+  const { theme } = useTheme();
+  const compact = store.isCompactDensity;
+  return (
+    <BentoCard contentStyle={{ padding: compact ? 10 : 14, gap: 10 }}>
+      <View style={styles.rowBetween}>
+        <View style={styles.rowCenterGap}>
+          <Zap size={16} color={theme.limeText} />
+          <Text style={[styles.cardHeading, { color: theme.text }]}>Quick Apps</Text>
+          <Text style={monoText({ fontSize: 9.5, color: theme.textMuted })}>({store.pinnedTools.length}/8)</Text>
+        </View>
+        <View style={styles.rowCenterGap}>
+          <Pressable
+            onPress={() => store.setIsCustomizingQuickApps((c) => !c)}
+            style={[
+              styles.miniPill,
+              {
+                backgroundColor: store.isCustomizingQuickApps ? '#A3E635' : theme.surfaceSubtle,
+                borderColor: store.isCustomizingQuickApps ? '#84CC16' : theme.border,
+              },
+            ]}
+          >
+            <SlidersHorizontal size={10} color={store.isCustomizingQuickApps ? '#090B10' : theme.textMuted} />
+            <Text style={monoText({ fontSize: 9.5, color: store.isCustomizingQuickApps ? '#090B10' : theme.textMuted })}>
+              {store.isCustomizingQuickApps ? 'Done' : 'Customize'}
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => store.setActiveTab('tools')} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: theme.limeText }}>
+              All {ALL_TOOLS.length}
+            </Text>
+            <ChevronRight size={14} color={theme.limeText} />
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.grid4}>
+        {store.pinnedTools.map((tool, idx) => {
+          const Icon = tool.icon;
+          return (
+            <View key={tool.id} style={styles.grid4Item}>
+              <Pressable
+                onPress={() =>
+                  store.isCustomizingQuickApps ? store.togglePinTool(tool.id) : store.launchToolById(tool.id)
+                }
+                style={{ alignItems: 'center', paddingVertical: compact ? 4 : 6 }}
+              >
+                <SquircleIcon
+                  colors={TOOL_GRADIENTS[tool.id]}
+                  size={compact ? 36 : 44}
+                  radius={compact ? 12 : 16}
+                >
+                  <Icon size={compact ? 16 : 20} color="#FFFFFF" />
+                </SquircleIcon>
+                <Text numberOfLines={1} style={[styles.appName, { color: theme.text }]}>
+                  {tool.name}
+                </Text>
+              </Pressable>
+              {store.isCustomizingQuickApps && (
+                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4 }}>
+                  <Pressable disabled={idx === 0} onPress={() => store.movePinnedTool(idx, -1)}>
+                    <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>◀</Text>
+                  </Pressable>
+                  <Pressable onPress={() => store.togglePinTool(tool.id)}>
+                    <Text style={monoText({ fontSize: 9, color: theme.roseText })}>×</Text>
+                  </Pressable>
+                  <Pressable disabled={idx === store.pinnedTools.length - 1} onPress={() => store.movePinnedTool(idx, 1)}>
+                    <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>▶</Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
+
+      {store.isCustomizingQuickApps && (
+        <View style={{ borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10, gap: 8 }}>
+          <View style={styles.rowBetween}>
+            <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>TAP TO PIN / UNPIN (MAX 8)</Text>
+            <Pressable onPress={store.resetPinnedTools} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <RotateCcw size={10} color={theme.skyText} />
+              <Text style={monoText({ fontSize: 9, color: theme.skyText })}>Reset</Text>
+            </Pressable>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {ALL_TOOLS.map((t) => {
+              const pinned = store.pinnedIds.includes(t.id);
+              return (
+                <Pressable
+                  key={t.id}
+                  onPress={() => store.togglePinTool(t.id)}
+                  style={[
+                    styles.pinChip,
+                    {
+                      backgroundColor: pinned ? theme.limeBg : theme.surfaceSubtle,
+                      borderColor: pinned ? theme.limeBorder : theme.border,
+                    },
+                  ]}
+                >
+                  <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: pinned ? theme.limeText : theme.textMuted }}>
+                    {pinned ? '✓ ' : '+ '}
+                    {t.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
+    </BentoCard>
+  );
+};
+
+export const TickerWidget: React.FC<{ store: AppStore }> = ({ store }) => {
+  const { theme } = useTheme();
+  return (
+    <BentoCard radius={RADII.ticker} contentStyle={{ padding: 10 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <Pressable onPress={() => store.launchToolById('converter', 'Checked Live FX Rates')} style={[styles.tickPill, { backgroundColor: theme.skyBg, borderColor: theme.skyBorder }]}>
+          <Globe2 size={14} color={theme.skyText} />
+          <Text style={monoText({ fontSize: 10, color: theme.skyText })}>USD ₹84.65</Text>
+          <Text style={monoText({ fontSize: 8.5, color: theme.emeraldText })}>+0.12%</Text>
+        </Pressable>
+        <Pressable onPress={() => store.launchToolById('converter', 'Checked EUR → INR')} style={[styles.tickPill, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
+          <Text style={monoText({ fontSize: 10, color: theme.text })}>EUR ₹89.40</Text>
+        </Pressable>
+        <Pressable onPress={() => store.launchToolById('mandi', 'Checked UP Mandi Crop Rates')} style={[styles.tickPill, { backgroundColor: theme.limeBg, borderColor: theme.limeBorder }]}>
+          <Sprout size={14} color={theme.limeText} />
+          <Text style={monoText({ fontSize: 10, color: theme.limeText })}>Wheat ₹2,425/qtl ▲</Text>
+        </Pressable>
+        <Pressable onPress={() => store.launchToolById('datecalc', 'Opened 2026 Year Countdown')} style={[styles.tickPill, { backgroundColor: theme.amberBg, borderColor: theme.amberBorder }]}>
+          <CalendarDays size={14} color={theme.amberText} />
+          <Text style={monoText({ fontSize: 10, color: theme.amberText })}>1d left in 2026</Text>
+        </Pressable>
+      </ScrollView>
+    </BentoCard>
+  );
+};
+
+export const FinanceBentoWidget: React.FC<{ store: AppStore }> = ({ store }) => {
+  const { theme } = useTheme();
+  const compact = store.isCompactDensity;
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={styles.rowGap10}>
+        <BentoCard onPress={() => store.launchToolById('budget')} radius={RADII.cardSm} style={{ flex: 1 }} contentStyle={{ padding: compact ? 10 : 14 }}>
+          <View style={styles.rowBetween}>
+            <SquircleIcon colors={TOOL_GRADIENTS.budget} size={32} radius={12}>
+              <Wallet size={16} color="#FFFFFF" />
+            </SquircleIcon>
+            <ArrowUpRight size={16} color={theme.textMuted} />
+          </View>
+          <Text style={[styles.cardSub, { color: theme.textMuted, marginTop: 8 }]}>Budget Tracker</Text>
+          <Text style={monoText({ fontSize: 18, fontFamily: FONTS.monoExtraBold, color: theme.limeText })}>₹0</Text>
+          {!compact && <Text style={monoText({ fontSize: 10, color: theme.textMuted })}>₹0 Spent • Tap to open</Text>}
+        </BentoCard>
+
+        <BentoCard onPress={() => store.launchToolById('khata')} radius={RADII.cardSm} style={{ flex: 1 }} contentStyle={{ padding: compact ? 10 : 14 }}>
+          <View style={styles.rowBetween}>
+            <SquircleIcon colors={TOOL_GRADIENTS.khata} size={32} radius={12}>
+              <BookOpen size={16} color="#FFFFFF" />
+            </SquircleIcon>
+            <ArrowUpRight size={16} color={theme.textMuted} />
+          </View>
+          <Text style={[styles.cardSub, { color: theme.textMuted, marginTop: 8 }]}>Khata Ledger</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+            <Text style={monoText({ fontSize: 14, fontFamily: FONTS.monoExtraBold, color: theme.emeraldText })}>+₹0</Text>
+            <Text style={monoText({ fontSize: 12, color: theme.roseText })}>-₹0</Text>
+          </View>
+          {!compact && <Text style={monoText({ fontSize: 10, color: theme.textMuted })}>Get / Give • Tap to open</Text>}
+        </BentoCard>
+      </View>
+
+      <View style={styles.rowGap10}>
+        <BentoCard onPress={() => store.launchToolById('emi', 'Opened Loan EMI Calculator')} radius={RADII.cardSm} style={{ flex: 1 }} contentStyle={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <SquircleIcon colors={TOOL_GRADIENTS.emi} size={36} radius={12}>
+            <Percent size={16} color="#FFFFFF" />
+          </SquircleIcon>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.cardHeading, { color: theme.text }]}>Loan EMI</Text>
+            <Text style={monoText({ fontSize: 9.5, color: theme.skyText })}>Next • 10 Dec</Text>
+          </View>
+        </BentoCard>
+
+        <BentoCard onPress={() => store.launchToolById('split', 'Opened Split Bill')} radius={RADII.cardSm} style={{ flex: 1 }} contentStyle={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <SquircleIcon colors={TOOL_GRADIENTS.split} size={36} radius={12}>
+            <Receipt size={16} color="#FFFFFF" />
+          </SquircleIcon>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.cardHeading, { color: theme.text }]}>Split Bill</Text>
+            <Text style={monoText({ fontSize: 9.5, color: '#14B8A6' })}>2 unsettled</Text>
+          </View>
+        </BentoCard>
+      </View>
+    </View>
+  );
+};
+
+export const FocusRadarWidget: React.FC<{ store: AppStore }> = ({ store }) => {
+  const { theme } = useTheme();
+  return (
+    <View style={styles.rowGap10}>
+      <BentoCard style={{ flex: 7 }} contentStyle={{ padding: 14, justifyContent: 'space-between', gap: 10 }}>
+        <View>
+          <View style={[styles.rowBetween, { marginBottom: 8 }]}>
+            <Text style={[styles.cardHeading, { color: theme.text }]}>Daily Focus</Text>
+            <Text style={monoText({ fontSize: 10, color: theme.limeText })}>{store.completedHabitsCount}/4</Text>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {store.habits.map((h) => (
+              <Pressable
+                key={h.id}
+                onPress={() => store.toggleHabit(h.id)}
+                style={[styles.habitTile, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}
+              >
+                <MiniRing done={h.done} color={h.color} emoji={h.emoji} />
+                <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: theme.text, marginTop: 4 }}>
+                  {h.label}
+                </Text>
+                <Text style={monoText({ fontSize: 8.5, color: theme.textMuted })}>{h.meta}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 6, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 8 }}>
+          <Pressable onPress={() => store.launchToolById('timer')} style={[styles.focusBtn, { backgroundColor: theme.roseBg }]}>
+            <Timer size={12} color={theme.roseText} />
+            <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: theme.roseText }}>Timer</Text>
+          </Pressable>
+          <Pressable onPress={() => store.launchToolById('stopwatch')} style={[styles.focusBtn, { backgroundColor: 'rgba(139,92,246,0.16)' }]}>
+            <Watch size={12} color="#A78BFA" />
+            <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: '#A78BFA' }}>Watch</Text>
+          </Pressable>
+        </View>
+      </BentoCard>
+
+      <View style={{ flex: 5, gap: 10 }}>
+        <Pressable
+          onPress={() => store.launchToolById('warranty', 'Checked Smart Warranty & Reminders')}
+          style={[styles.alertCard, { backgroundColor: theme.amberBg, borderColor: theme.amberBorder }]}
+        >
+          <View style={styles.rowBetween}>
+            <View style={[styles.alertIcon, { backgroundColor: theme.amberBorder }]}>
+              <AlertTriangle size={15} color={theme.amberText} />
+            </View>
+            <View style={{ backgroundColor: theme.roseBg, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5 }}>
+              <Text style={monoText({ fontSize: 8, color: theme.roseText })}>2 ALERTS</Text>
+            </View>
+          </View>
+          <View style={{ gap: 2 }}>
+            <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: theme.text }}>ThinkPad • 6d left</Text>
+            <Text style={{ fontSize: 9.5, color: theme.textMuted }}>+ Ekadashi Vrat Today</Text>
+            <Text style={{ fontFamily: FONTS.sansBold, fontSize: 9.5, color: theme.amberText }}>Open Radar ›</Text>
+          </View>
+        </Pressable>
+
+        <BentoCard radius={RADII.cardSm} style={{ flex: 1 }} contentStyle={{ padding: 12, justifyContent: 'space-between', gap: 6 }}>
+          <View style={styles.rowBetween}>
+            <Text style={monoText({ fontSize: 9.5, color: theme.textMuted })}>QUICK PAY</Text>
+            <Pressable onPress={() => store.launchToolById('qr')} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+              <QrCode size={12} color={theme.skyText} />
+              <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: theme.skyText }}>QR</Text>
+            </Pressable>
+          </View>
+
+          <Pressable onPress={store.copyUpiId} style={[styles.upiBox, { backgroundColor: theme.surfaceSubtle }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: theme.text }}>
+                {store.upiCopied ? 'Copied!' : 'Copy UPI'}
+              </Text>
+              <Text numberOfLines={1} style={monoText({ fontSize: 8, color: theme.textMuted })}>
+                amanyadav@okaxis
+              </Text>
+            </View>
+            <Copy size={12} color={theme.limeText} />
+          </Pressable>
+
+          <Pressable onPress={() => store.launchToolById('qr', 'Opened Sutradhaar_5G Wi-Fi QR')} style={styles.rowBetween}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Wifi size={12} color={theme.skyText} />
+              <Text style={{ fontFamily: FONTS.sansBold, fontSize: 9.5, color: theme.textMuted }}>Sutradhaar_5G</Text>
+            </View>
+            <ChevronRight size={12} color={theme.textMuted} />
+          </Pressable>
+        </BentoCard>
+      </View>
+    </View>
+  );
+};
+
+export const VaultMandiWidget: React.FC<{ store: AppStore }> = ({ store }) => {
+  const { theme } = useTheme();
+  return (
+    <View style={styles.rowGap10}>
+      <BentoCard onPress={() => store.launchToolById('vault')} radius={RADII.cardSm} style={{ flex: 1 }} contentStyle={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <SquircleIcon colors={TOOL_GRADIENTS.vault} size={36} radius={12}>
+          <Lock size={16} color="#FFFFFF" />
+        </SquircleIcon>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.cardHeading, { color: theme.text }]}>Vault</Text>
+          <Text style={{ fontFamily: FONTS.sansBold, fontSize: 10, color: theme.amberText }}>PIN & Passwords</Text>
+        </View>
+      </BentoCard>
+
+      <BentoCard onPress={() => store.launchToolById('mandi')} radius={RADII.cardSm} style={{ flex: 1 }} contentStyle={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <SquircleIcon colors={TOOL_GRADIENTS.mandi} size={36} radius={12}>
+          <TrendingUp size={16} color="#FFFFFF" />
+        </SquircleIcon>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.cardHeading, { color: theme.text }]}>Mandi Bhav</Text>
+          <Text style={monoText({ fontSize: 10, color: theme.limeText })}>₹2,425/qtl</Text>
+        </View>
+      </BentoCard>
+    </View>
+  );
+};
+
+export const PinnedNotesWidget: React.FC<{ store: AppStore }> = ({ store }) => {
+  const { theme } = useTheme();
+  return (
+    <BentoCard contentStyle={{ padding: 14, gap: 10 }}>
+      <View style={styles.rowBetween}>
+        <View style={styles.rowCenterGap}>
+          <FileText size={16} color={theme.amberText} />
+          <Text style={[styles.cardHeading, { color: theme.text }]}>Pinned Notes</Text>
+          <View style={{ backgroundColor: theme.amberBg, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 5 }}>
+            <Text style={monoText({ fontSize: 9, color: theme.amberText })}>{store.quickNotes.length}</Text>
+          </View>
+        </View>
+        <Pressable onPress={() => store.launchToolById('notes', 'Opened Notes Editor')}>
+          <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: theme.amberText }}>+ New / All ›</Text>
+        </Pressable>
+      </View>
+      <View style={styles.rowGap10}>
+        {store.quickNotes.map((note) => (
+          <Pressable
+            key={note.id}
+            onPress={() => store.launchToolById('notes', `Opened note "${note.title}"`)}
+            style={[styles.noteCard, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}
+          >
+            <View style={styles.rowBetween}>
+              <View style={styles.rowCenterGap}>
+                <View style={{ backgroundColor: theme.skyBg, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5 }}>
+                  <Text style={monoText({ fontSize: 8, color: theme.skyText })}>{note.tag}</Text>
+                </View>
+                {note.locked ? <Lock size={12} color={theme.amberText} /> : <Pin size={12} color={theme.roseText} />}
+              </View>
+            </View>
+            <Text numberOfLines={1} style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: theme.text, marginTop: 6 }}>
+              {note.title}
+            </Text>
+            {!store.isCompactDensity && (
+              <Text numberOfLines={2} style={{ fontSize: 9.5, color: theme.textMuted, marginTop: 2 }}>
+                {note.snippet}
+              </Text>
+            )}
+            <View style={[styles.rowBetween, { borderTopWidth: 1, borderTopColor: theme.border, marginTop: 8, paddingTop: 5 }]}>
+              <Text style={monoText({ fontSize: 8.5, color: theme.textMuted })}>{note.words}w</Text>
+              <Text style={monoText({ fontSize: 8.5, color: theme.textMuted })}>{note.updated}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </View>
+    </BentoCard>
+  );
+};
+
+export const ActivityFeedWidget: React.FC<{ store: AppStore }> = ({ store }) => {
+  const { theme } = useTheme();
+  const list = store.activityFeed.slice(0, store.isCompactDensity ? 2 : 4);
+  return (
+    <BentoCard contentStyle={{ padding: 14, gap: 8 }}>
+      <View style={styles.rowBetween}>
+        <View style={styles.rowCenterGap}>
+          <Activity size={16} color={theme.limeText} />
+          <Text style={[styles.cardHeading, { color: theme.text }]}>Recent Tool Activity</Text>
+        </View>
+        <Pressable onPress={() => store.launchToolById('history', 'Opened Unified History')}>
+          <Text style={monoText({ fontSize: 10, color: theme.limeText })}>History →</Text>
+        </Pressable>
+      </View>
+      {list.map((item) => {
+        const tool = ALL_TOOLS.find((t) => t.id === item.toolId) || ALL_TOOLS[0];
+        const Icon = tool.icon;
+        return (
+          <Pressable
+            key={item.id}
+            onPress={() => store.launchToolById(tool.id)}
+            style={[styles.actRow, { backgroundColor: theme.surfaceSubtle }]}
+          >
+            <SquircleIcon colors={TOOL_GRADIENTS[tool.id]} size={28} radius={9}>
+              <Icon size={14} color="#FFFFFF" />
+            </SquircleIcon>
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: theme.text }}>
+                {item.label}
+              </Text>
+              <Text numberOfLines={1} style={{ fontSize: 9.5, color: theme.textMuted }}>{item.meta}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+              <Clock size={10} color={theme.textMuted} />
+              <Text style={monoText({ fontSize: 8.5, color: theme.textMuted })}>{item.time}</Text>
+              <ChevronRight size={13} color={theme.textMuted} />
+            </View>
+          </Pressable>
+        );
+      })}
+    </BentoCard>
+  );
+};
+
+const styles = StyleSheet.create({
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  rowCenterGap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rowGap10: { flexDirection: 'row', gap: 10 },
+  cardHeading: { fontFamily: FONTS.sansExtraBold, fontSize: 12 },
+  cardSub: { fontFamily: FONTS.sansBold, fontSize: 11 },
+  miniPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1 },
+  customRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
+  customLabel: { fontFamily: FONTS.sansBold, fontSize: 11 },
+  orderBtn: { padding: 5, borderRadius: 6 },
+  grid4: { flexDirection: 'row', flexWrap: 'wrap' },
+  grid4Item: { width: '25%' },
+  appName: { fontFamily: FONTS.sansBold, fontSize: 10.5, marginTop: 6 },
+  pinChip: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, borderWidth: 1 },
+  tickPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, borderWidth: 1 },
+  habitTile: { width: '48%', borderRadius: 16, borderWidth: 1, paddingVertical: 8, alignItems: 'center' },
+  focusBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 7, borderRadius: 10 },
+  alertCard: { flex: 1, borderRadius: RADII.cardSm, borderWidth: 1, padding: 12, justifyContent: 'space-between' },
+  alertIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  upiBox: { flexDirection: 'row', alignItems: 'center', padding: 8, borderRadius: 12, gap: 6 },
+  noteCard: { flex: 1, borderRadius: 16, borderWidth: 1, padding: 10 },
+  actRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, padding: 8 },
+});
