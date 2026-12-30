@@ -265,43 +265,7 @@ const DashboardShell: React.FC = () => {
         )}
 
         {store.activeTab === 'settings' && (
-          <View style={styles.sectionGap}>
-            <Text style={[styles.pageTitle, { color: theme.text }]}>Appearance</Text>
-            <BentoCard contentStyle={styles.settingCard}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                <View style={[styles.themeIcon, { backgroundColor: theme.limeBg }]}>
-                  {isDark ? (
-                    <Moon size={20} color={theme.limeText} />
-                  ) : (
-                    <Sun size={20} color={theme.amberText} />
-                  )}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 12, color: theme.text }}>
-                    {isDark ? 'Midnight Graphite & Lime' : 'Architectural Ceramic Light'}
-                  </Text>
-                  <Text style={{ fontSize: 10.5, color: theme.textMuted }}>
-                    Toggle surface material
-                  </Text>
-                </View>
-              </View>
-
-              <Pressable
-                onPress={toggleTheme}
-                style={[
-                  styles.switchTrack,
-                  { backgroundColor: isDark ? '#84CC16' : '#CBD5E1' },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.switchThumb,
-                    { alignSelf: isDark ? 'flex-end' : 'flex-start' },
-                  ]}
-                />
-              </Pressable>
-            </BentoCard>
-          </View>
+          <View style={styles.sectionGap} />
         )}
       </ScrollView>
 
