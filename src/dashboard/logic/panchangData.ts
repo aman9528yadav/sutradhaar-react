@@ -1,4 +1,5 @@
-export const TODAY_ISO = '2026-12-04';
+const now = new Date();
+export const TODAY_ISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
 export type EventCategory = 'Work' | 'Personal' | 'Festival' | 'Reminder';
 

@@ -46,6 +46,7 @@ import {
   WidgetCustomizer,
 } from './components/DashboardWidgets';
 import { BottomDock } from './components/BottomDock';
+import SettingsApp from '../settings/part_4_main_app_screen';
 import { DynamicToast, NotificationsSheet } from './components/Overlays';
 import { ToolMountSheet } from './tools/toolRouter';
 
@@ -96,7 +97,7 @@ const DashboardShell: React.FC = () => {
     >
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <HeaderBar store={store} />
+      {store.activeTab !== 'settings' && <HeaderBar store={store} />}
 
       <ScrollView
         ref={scrollRef}
@@ -232,9 +233,7 @@ const DashboardShell: React.FC = () => {
           <View style={styles.sectionGap} />
         )}
 
-        {store.activeTab === 'settings' && (
-          <View style={styles.sectionGap} />
-        )}
+        {store.activeTab === 'settings' && <SettingsApp />}
       </ScrollView>
 
       <BottomDock store={store} bottomInset={insets.bottom} />

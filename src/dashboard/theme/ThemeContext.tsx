@@ -1,5 +1,8 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DARK_THEME, LIGHT_THEME, ThemePalette } from './tokens';
+
+const THEME_STORAGE_KEY = 'sutradhaar_theme_is_dark';
 
 interface ThemeContextValue {
   theme: ThemePalette;
@@ -15,6 +18,23 @@ export const ThemeProvider: React.FC<{
   initialDark?: boolean;
 }> = ({ children, initialDark = false }) => {
   const [isDark, setIsDark] = useState(initialDark);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(THEME_STORAGE_KEY);
+        if (raw !== null) {
+          setIsDark(raw === 'true');
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.setItem(THEME_STORAGE_KEY, String(isDark)).catch(() => {});
+  }, [isDark]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({

@@ -25,6 +25,7 @@ import { AppStore } from '../logic/useAppStore';
 import { EventCategory, TimelineDay } from '../logic/panchangData';
 
 const ITEM_WIDTH = 66;
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const PanchangCalendar: React.FC<{ store: AppStore }> = ({ store }) => {
   const { theme, isDark } = useTheme();
@@ -36,6 +37,10 @@ export const PanchangCalendar: React.FC<{ store: AppStore }> = ({ store }) => {
 
   const day = store.activeTimelineDay;
   const compact = store.isCompactDensity;
+
+  const todayParts = store.TODAY_ISO.split('-');
+  const todayNum = String(Number(todayParts[2]));
+  const todayMonth = MONTH_SHORT[Number(todayParts[1]) - 1] || '';
 
   const jumpToToday = () => {
     store.setSelectedDateIso(store.TODAY_ISO);
@@ -95,9 +100,7 @@ export const PanchangCalendar: React.FC<{ store: AppStore }> = ({ store }) => {
                 fontSize: 9.5,
                 color: store.selectedDateIso !== store.TODAY_ISO ? '#090B10' : theme.limeText,
               })}
-            >
-              Today • 4 Dec
-            </Text>
+              >Today • {todayNum} {todayMonth}</Text>
           </Pressable>
 
           <Pressable

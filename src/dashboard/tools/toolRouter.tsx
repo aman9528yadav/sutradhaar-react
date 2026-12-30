@@ -5,13 +5,20 @@ import { useTheme } from '../theme/ThemeContext';
 import { FONTS, TOOL_GRADIENTS, monoText } from '../theme/tokens';
 import { SquircleIcon } from '../theme/surfaces';
 import { ToolItem } from '../logic/toolsData';
+import { CalculatorScreen } from '../../calculator/CalculatorScreen';
 
 export interface ToolScreenProps {
   theme: 'dark' | 'light';
   onClose: () => void;
+  onBack?: () => void;
 }
 
+const CalculatorTool: React.FC<ToolScreenProps> = ({ onClose }) => (
+  <CalculatorScreen onBack={onClose} />
+);
+
 const TOOL_COMPONENTS: Partial<Record<string, React.ComponentType<ToolScreenProps>>> = {
+  calculator: CalculatorTool,
 };
 
 interface ToolMountSheetProps {
@@ -26,6 +33,11 @@ export const ToolMountSheet: React.FC<ToolMountSheetProps> = ({ tool, onClose })
 
   const Icon = tool.icon;
   const RegisteredTool = TOOL_COMPONENTS[tool.id];
+
+  // Full-screen modal for calculator (bypasses bottom sheet wrapper)
+  if (tool.id === 'calculator' && RegisteredTool) {
+    return <RegisteredTool theme={isDark ? 'dark' : 'light'} onClose={onClose} />;
+  }
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
@@ -50,7 +62,7 @@ export const ToolMountSheet: React.FC<ToolMountSheetProps> = ({ tool, onClose })
           </View>
 
           {RegisteredTool ? (
-            <RegisteredTool theme={isDark ? 'dark' : 'light'} onClose={onClose} />
+            <RegisteredTool theme={isDark ? 'dark' : 'light'} onClose={onClose} onBack={onClose} />
           ) : (
             <View style={styles.placeholder}>
               <SquircleIcon colors={TOOL_GRADIENTS[tool.id]} size={64} radius={22}>
