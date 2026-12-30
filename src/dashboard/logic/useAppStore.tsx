@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
+import { router } from 'expo-router';
 import {
   ALL_TOOLS,
   ActivityItem,
@@ -135,6 +136,14 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     (id: string, customLabel?: string) => {
       const found = ALL_TOOLS.find((t) => t.id === id);
       if (!found) return;
+      if (found.id === 'timer') {
+        router.push('/timer');
+        return;
+      }
+      if (found.id === 'stopwatch') {
+        router.push('/stopwatch');
+        return;
+      }
       if (found.id === 'calculator') setCalcLaunchCount((c) => c + 1);
       setActiveTool(found);
       logActivity(found.id, customLabel || `Launched ${found.name}`, found.category);

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Plug, X } from 'lucide-react-native';
+import { router } from 'expo-router';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS, TOOL_GRADIENTS, monoText } from '../theme/tokens';
 import { SquircleIcon } from '../theme/surfaces';
@@ -24,8 +25,26 @@ const CalculatorTool: React.FC<ToolScreenProps> = ({ onClose }) => {
   );
 };
 
+const TimerTool: React.FC<ToolScreenProps> = ({ onClose }) => {
+  useEffect(() => {
+    onClose();
+    router.push('/timer');
+  }, [onClose]);
+  return null;
+};
+
+const StopwatchTool: React.FC<ToolScreenProps> = ({ onClose }) => {
+  useEffect(() => {
+    onClose();
+    router.push('/stopwatch');
+  }, [onClose]);
+  return null;
+};
+
 const TOOL_COMPONENTS: Partial<Record<string, React.ComponentType<ToolScreenProps>>> = {
   calculator: CalculatorTool,
+  timer: TimerTool,
+  stopwatch: StopwatchTool,
 };
 
 interface ToolMountSheetProps {
@@ -36,120 +55,151 @@ interface ToolMountSheetProps {
 export const ToolMountSheet: React.FC<ToolMountSheetProps> = ({ tool, onClose }) => {
   const { theme, isDark } = useTheme();
 
+  useEffect(() => {
+    if (!tool) return;
+    if (tool.id === 'timer') {
+      onClose();
+      router.push('/timer');
+    } else if (tool.id === 'stopwatch') {
+      onClose();
+      router.push('/stopwatch');
+    }
+  }, [tool, onClose]);
+
   if (!tool) return null;
+  if (tool.id === 'timer' || tool.id === 'stopwatch') return null;
 
   const Icon = tool.icon;
   const RegisteredTool = TOOL_COMPONENTS[tool.id];
 
-  // Full-screen modal for calculator (bypasses bottom sheet wrapper)
-  if (tool.id === 'calculator' && RegisteredTool) {
+  // Full-screen modal for calculator or any registered tool (opens instantly in full screen)
+  if (RegisteredTool) {
     return <RegisteredTool theme={isDark ? 'dark' : 'light'} onClose={onClose} />;
   }
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: isDark ? '#101420' : '#FFFFFF',
-              borderTopColor: theme.borderStrong,
-            },
-          ]}
-        >
-          <View style={styles.handleRow}>
-            <View style={styles.handle} />
-            <Pressable
-              onPress={onClose}
-              style={[styles.closeBtn, { backgroundColor: theme.surfaceSubtle }]}
-            >
-              <X size={16} color={theme.text} />
-            </Pressable>
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View
+        style={[
+          styles.fullScreenContainer,
+          {
+            backgroundColor: isDark ? '#090B10' : '#F8FAFC',
+          },
+        ]}
+      >
+        <View style={styles.topBar}>
+          <Pressable
+            onPress={onClose}
+            style={[styles.closeBtn, { backgroundColor: theme.surfaceSubtle, borderColor: theme.borderStrong, borderWidth: 1 }]}
+          >
+            <X size={20} color={theme.text} />
+          </Pressable>
+        </View>
+
+        <View style={styles.placeholder}>
+          <SquircleIcon colors={TOOL_GRADIENTS[tool.id] || ['#10B981', '#059669']} size={80} radius={26}>
+            <Icon size={38} color="#FFFFFF" />
+          </SquircleIcon>
+
+          <View
+            style={[
+              styles.catPill,
+              { backgroundColor: theme.limeBg, borderColor: theme.limeBorder },
+            ]}
+          >
+            <Text style={monoText({ fontSize: 11, color: theme.limeText })}>
+              {tool.category.toUpperCase()}
+            </Text>
           </View>
 
-          {RegisteredTool ? (
-            <RegisteredTool theme={isDark ? 'dark' : 'light'} onClose={onClose} onBack={onClose} />
-          ) : (
-            <View style={styles.placeholder}>
-              <SquircleIcon colors={TOOL_GRADIENTS[tool.id]} size={64} radius={22}>
-                <Icon size={30} color="#FFFFFF" />
-              </SquircleIcon>
+          <Text style={[styles.toolTitle, { color: theme.text }]}>{tool.name}</Text>
 
-              <View
-                style={[
-                  styles.catPill,
-                  { backgroundColor: theme.limeBg, borderColor: theme.limeBorder },
-                ]}
-              >
-                <Text style={monoText({ fontSize: 10, color: theme.limeText })}>
-                  {tool.category.toUpperCase()}
-                </Text>
-              </View>
-
-              <Text style={[styles.toolTitle, { color: theme.text }]}>{tool.name}</Text>
-
-              <View
-                style={[
-                  styles.slotBox,
-                  {
-                    backgroundColor: theme.surfaceSubtle,
-                    borderColor: isDark ? 'rgba(163,230,53,0.35)' : theme.borderStrong,
-                  },
-                ]}
-              >
-                <View style={styles.slotHeader}>
-                  <Plug size={14} color={theme.limeText} />
-                  <Text style={monoText({ fontSize: 10.5, color: theme.limeText })}>
-                    TOOL COMPONENT MOUNT SLOT
-                  </Text>
-                </View>
-                <Text style={monoText({ fontSize: 12, color: theme.text })}>
-                  {`<${tool.component} theme="${isDark ? 'dark' : 'light'}" />`}
-                </Text>
-                <Text style={[styles.slotHint, { color: theme.textMuted }]}>
-                  Register your native{' '}
-                  <Text style={{ fontFamily: FONTS.sansBold, color: theme.skyText }}>
-                    {tool.name}
-                  </Text>{' '}
-                  screen inside <Text style={monoText({ fontSize: 11 })}>TOOL_COMPONENTS</Text> in{' '}
-                  <Text style={monoText({ fontSize: 11 })}>src/tools/toolRouter.tsx</Text>.
-                </Text>
-              </View>
+          <View
+            style={[
+              styles.slotBox,
+              {
+                backgroundColor: theme.surfaceSubtle,
+                borderColor: isDark ? 'rgba(163,230,53,0.35)' : theme.borderStrong,
+              },
+            ]}
+          >
+            <View style={styles.slotHeader}>
+              <Plug size={16} color={theme.limeText} />
+              <Text style={monoText({ fontSize: 11, color: theme.limeText })}>
+                FULL-SCREEN TOOL MOUNT SLOT
+              </Text>
             </View>
-          )}
-        </Pressable>
-      </Pressable>
+            <Text style={monoText({ fontSize: 13, color: theme.text })}>
+              {`<${tool.component} theme="${isDark ? 'dark' : 'light'}" />`}
+            </Text>
+            <Text style={[styles.slotHint, { color: theme.textMuted }]}>
+              Register your native{' '}
+              <Text style={{ fontFamily: FONTS.sansBold, color: theme.skyText }}>
+                {tool.name}
+              </Text>{' '}
+              screen inside <Text style={monoText({ fontSize: 11 })}>TOOL_COMPONENTS</Text> in{' '}
+              <Text style={monoText({ fontSize: 11 })}>src/dashboard/tools/toolRouter.tsx</Text>.
+            </Text>
+          </View>
+        </View>
+      </View>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
-  sheet: {
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    borderTopWidth: 1,
+  fullScreenContainer: {
+    flex: 1,
     paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingTop: 48,
     paddingBottom: 34,
-    minHeight: 320,
   },
-  handleRow: { alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  handle: { width: 40, height: 5, borderRadius: 999, backgroundColor: 'rgba(148,163,184,0.4)' },
-  closeBtn: { position: 'absolute', right: 0, padding: 6, borderRadius: 10 },
-  placeholder: { alignItems: 'center', paddingVertical: 14, gap: 12 },
-  catPill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
-  toolTitle: { fontFamily: FONTS.sansExtraBold, fontSize: 20 },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginBottom: 20,
+  },
+  closeBtn: {
+    padding: 8,
+    borderRadius: 14,
+  },
+  placeholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    gap: 16,
+    maxWidth: 420,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  catPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  toolTitle: {
+    fontFamily: FONTS.sansExtraBold,
+    fontSize: 26,
+    textAlign: 'center',
+  },
   slotBox: {
     width: '100%',
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
     borderStyle: 'dashed',
-    padding: 14,
-    gap: 6,
-    marginTop: 4,
+    padding: 18,
+    gap: 8,
+    marginTop: 8,
   },
-  slotHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  slotHint: { fontSize: 11, lineHeight: 16 },
+  slotHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  slotHint: {
+    fontSize: 12,
+    lineHeight: 18,
+  },
 });
