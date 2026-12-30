@@ -225,43 +225,11 @@ const DashboardShell: React.FC = () => {
         )}
 
         {store.activeTab === 'pro' && (
-          <HeroSurface style={styles.centerCard}>
-            <Crown size={40} color={theme.amberText} />
-            <Text style={[styles.pageTitle, { color: theme.text }]}>Sutradhaar Pro</Text>
-            <Text style={{ fontSize: 12, color: theme.textMuted, textAlign: 'center' }}>
-              Architectural Bento Workspace • 18 Connected Tools
-            </Text>
-          </HeroSurface>
+          <View style={styles.sectionGap} />
         )}
 
         {store.activeTab === 'profile' && (
-          <BentoCard contentStyle={styles.profileCard}>
-            <LinearGradient
-              colors={['#A3E635', '#22D3EE']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.profileRing}
-            >
-              <View
-                style={[
-                  styles.profileInner,
-                  { backgroundColor: isDark ? '#090B10' : '#FFFFFF' },
-                ]}
-              >
-                <Text style={[styles.profileInitials, { color: theme.limeText }]}>AY</Text>
-              </View>
-            </LinearGradient>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.pageTitle, { color: theme.text, fontSize: 16 }]}>
-                Aman Yadav
-              </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                <Text style={{ fontSize: 12, color: theme.textMuted }}>Built with</Text>
-                <Heart size={13} color="#F43F5E" fill="#F43F5E" />
-                <Text style={{ fontSize: 12, color: theme.textMuted }}>by Aman Yadav</Text>
-              </View>
-            </View>
-          </BentoCard>
+          <View style={styles.sectionGap} />
         )}
 
         {store.activeTab === 'settings' && (
