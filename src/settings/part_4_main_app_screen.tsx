@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   SafeAreaView,
   ScrollView,
@@ -37,10 +37,9 @@ import { SubPageContent } from './part_3_inner_sub_pages';
 import { useTheme } from '../dashboard/theme/ThemeContext';
 
 export default function App() {
-  const { isDark: ctxIsDark } = useTheme();
+  const { isDark } = useTheme();
   const [settings, setSettings] = useState<SettingsState>(() => ({
     ...INITIAL_SETTINGS,
-    colorMode: ctxIsDark ? 'dark' : 'light',
   }));
   const [devices, setDevices] = useState(INITIAL_DEVICES);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -63,12 +62,15 @@ export default function App() {
   const [cacheClearedConfirm, setCacheClearedConfirm] = useState(false);
   const [confirmResetModal, setConfirmResetModal] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
 
-  const theme = useMemo(() => getThemeColors(settings), [settings]);
+  const theme = useMemo(() => getThemeColors(settings, isDark), [settings, isDark]);
 
   const { toggleTheme: ctxToggleTheme } = useTheme();
 
-  const showToast = (msg: string) => setToastMsg(msg);
+  // Single source of truth: settings colorMode derives from dashboard theme context
+
+  const showToast = useCallback((msg: string) => setToastMsg(msg), []);
 
   useEffect(() => {
     if (!toastMsg) return;
@@ -76,8 +78,11 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toastMsg]);
 
-  // Load persisted state from AsyncStorage
+  // Hydration gate: wait for ThemeContext to hydrate + settings storage to load
+  // before rendering, so there is no flash of the wrong theme.
   useEffect(() => {
+    let cancelled = false;
+
     (async () => {
       try {
         const raw = await AsyncStorage.getItem(STORAGE_KEY);
@@ -98,19 +103,35 @@ export default function App() {
             setUpdateStatus(parsed.installedVersion === 'v2.4.0' ? 'available' : 'upToDate');
           }
         }
+
+        // Read the shared theme storage key so settings matches dashboard theme on first render
+        const themeRaw = await AsyncStorage.getItem('sutradhaar_theme_is_dark');
+        if (themeRaw !== null) {
+          const isDark = themeRaw === 'true';
+          setSettings((prev) => ({ ...prev, colorMode: isDark ? 'dark' : 'light' }));
+        }
       } catch {
         // Ignore storage read errors
       }
+
+      if (!cancelled) {
+        setHydrated(true);
+      }
     })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Save state to AsyncStorage
+  // Save settings (colorMode persists but theme derives from ctxIsDark)
   useEffect(() => {
+    if (!hydrated) return;
     AsyncStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ settings, installedVersion })
     ).catch(() => {});
-  }, [settings, installedVersion]);
+  }, [settings, installedVersion, hydrated]);
 
   const targetUpdate = useMemo(() => {
     if (settings.betaReleaseChannel && installedVersion !== 'v2.6.0-beta.1') {
@@ -168,26 +189,16 @@ export default function App() {
       showToast(`Sutradhaar ${targetUpdate.version} installed`);
     }, 1200);
     return () => clearTimeout(timer);
-  }, [updateStatus, targetUpdate]);
+  }, [updateStatus, targetUpdate, showToast]);
 
-  const updateSetting = (key: keyof SettingsState, value: any, msg?: string) => {
+  const updateSetting = useCallback((key: keyof SettingsState, value: any, msg?: string) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
     if (msg) showToast(msg);
-  };
+  }, [showToast]);
 
   const toggleColorMode = () => {
-    const next = theme.isDark ? 'light' : 'dark';
-    updateSetting('colorMode', next, next === 'dark' ? 'Dark Mode enabled' : 'Light Mode enabled');
     ctxToggleTheme();
   };
-
-  // Sync dashboard header theme -> settings page (one-way, guarded to prevent loops)
-  useEffect(() => {
-    const target = ctxIsDark ? 'dark' : 'light';
-    if (settings.colorMode !== target) {
-      updateSetting('colorMode', target);
-    }
-  }, [ctxIsDark, settings.colorMode, updateSetting]);
 
   const handleCheckForUpdates = () => {
     if (updateStatus === 'checking') return;
@@ -303,6 +314,9 @@ export default function App() {
 
   const activeCategoryMeta = SETTINGS_CATEGORIES.find((c) => c.id === selectedCategory);
   const ActiveIcon = activeCategoryMeta?.icon;
+
+  // Block render until hydration completes to prevent theme flash/jerk
+  if (!hydrated) return null;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.canvas }]}>
@@ -502,6 +516,7 @@ export default function App() {
               settings={settings}
               updateSetting={updateSetting}
               theme={theme}
+              toggleColorMode={toggleColorMode}
               installedVersion={installedVersion}
               installedBuild={installedBuild}
               targetUpdate={targetUpdate}

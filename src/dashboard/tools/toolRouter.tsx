@@ -13,9 +13,16 @@ export interface ToolScreenProps {
   onBack?: () => void;
 }
 
-const CalculatorTool: React.FC<ToolScreenProps> = ({ onClose }) => (
-  <CalculatorScreen onBack={onClose} />
-);
+const CalculatorTool: React.FC<ToolScreenProps> = ({ onClose }) => {
+  const { isDark } = useTheme();
+
+  return (
+    <CalculatorScreen
+      onBack={onClose}
+      isDarkTheme={isDark}
+    />
+  );
+};
 
 const TOOL_COMPONENTS: Partial<Record<string, React.ComponentType<ToolScreenProps>>> = {
   calculator: CalculatorTool,

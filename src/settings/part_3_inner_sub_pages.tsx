@@ -43,6 +43,7 @@ interface SubPageContentProps {
   categoryId: string;
   settings: SettingsState;
   updateSetting: (key: keyof SettingsState, value: any, msg?: string) => void;
+  toggleColorMode: () => void;
   theme: ThemeColors;
   installedVersion: string;
   installedBuild: string;
@@ -85,6 +86,7 @@ export function SubPageContent({
   categoryId,
   settings,
   updateSetting,
+  toggleColorMode,
   theme,
   installedVersion,
   installedBuild,
@@ -249,7 +251,7 @@ export function SubPageContent({
                 <TouchableOpacity
                   key={mode.id}
                   activeOpacity={0.78}
-                  onPress={() => updateSetting('colorMode', mode.id, `${mode.label} enabled`)}
+                  onPress={() => toggleColorMode()}
                   style={[
                     styles.modeCard,
                     {

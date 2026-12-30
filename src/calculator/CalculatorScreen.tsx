@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCalculator } from './usecalculator';
+import { getThemeTokens } from './themeAndMath';
 import { DisplayHeader } from './display header';
 import { Keypad } from './componet keyboard';
 import {
@@ -12,13 +13,14 @@ import {
 
 interface CalculatorScreenProps {
   onBack?: () => void;
+  isDarkTheme?: boolean;
 }
 
-export const CalculatorScreen: React.FC<CalculatorScreenProps> = ({ onBack }) => {
+export const CalculatorScreen: React.FC<CalculatorScreenProps> = ({ onBack, isDarkTheme: controlledIsDarkTheme }) => {
   const {
-    theme,
-    isDarkTheme,
-    setIsDarkTheme,
+    theme: hookTheme,
+    isDarkTheme: hookIsDarkTheme,
+    setIsDarkTheme: hookSetIsDarkTheme,
     accentId,
     setAccentId,
     soundEnabled,
@@ -113,6 +115,11 @@ export const CalculatorScreen: React.FC<CalculatorScreenProps> = ({ onBack }) =>
     handleAddTransaction,
   } = useCalculator();
 
+  const isDarkTheme = controlledIsDarkTheme ?? hookIsDarkTheme;
+  const theme = controlledIsDarkTheme !== undefined
+    ? getThemeTokens(accentId, isDarkTheme)
+    : hookTheme;
+
   const handleClose = () => {
     onBack?.();
   };
@@ -149,7 +156,7 @@ export const CalculatorScreen: React.FC<CalculatorScreenProps> = ({ onBack }) =>
               onBack={handleClose}
               onToggleSound={() => setSoundEnabled(!soundEnabled)}
               onOpenCustomize={() => setCustomizeOpen(true)}
-              onToggleTheme={() => setIsDarkTheme(!isDarkTheme)}
+              onToggleTheme={() => hookSetIsDarkTheme(!isDarkTheme)}
               onClose={handleClose}
               onUndo={handleUndoAction}
               onOpenHistory={() => setHistoryOpen(true)}

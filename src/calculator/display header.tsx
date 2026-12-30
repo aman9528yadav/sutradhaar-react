@@ -12,10 +12,8 @@ import {
 import {
   ArrowLeft,
   History,
-  Moon,
   Plus,
   Sliders,
-  Sun,
   Volume2,
   VolumeX,
   X,
@@ -169,16 +167,6 @@ export const DisplayHeader: React.FC<DisplayHeaderProps> = ({
             style={[styles.iconBtn, { backgroundColor: theme.pillBg, borderColor: theme.pillBorder }]}
           >
             <Sliders size={15} color={theme.accentText} />
-          </Pressable>
-          <Pressable
-            onPress={onToggleTheme}
-            style={[styles.iconBtn, { backgroundColor: theme.pillBg, borderColor: theme.pillBorder }]}
-          >
-            {isDarkTheme ? (
-              <Sun size={15} color={theme.accentText} />
-            ) : (
-              <Moon size={15} color={theme.accentText} />
-            )}
           </Pressable>
           <Pressable
             onPress={onClose}

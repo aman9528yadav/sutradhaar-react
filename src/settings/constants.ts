@@ -201,8 +201,8 @@ export const SETTINGS_CATEGORIES = [
   },
 ];
 
-export const getThemeColors = (settings: SettingsState): ThemeColors => {
-  const isDark = settings.colorMode === 'dark';
+export const getThemeColors = (settings: SettingsState, isDarkOverride?: boolean): ThemeColors => {
+  const isDark = isDarkOverride !== undefined ? isDarkOverride : settings.colorMode === 'dark';
   const accent = (ACCENT_OPTIONS[settings.accentColor] || ACCENT_OPTIONS.indigo).accentText;
   return {
     isDark,
