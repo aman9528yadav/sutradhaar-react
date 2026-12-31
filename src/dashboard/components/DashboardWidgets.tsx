@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from 'expo-router';
+import { BlurView } from 'expo-blur';
 import {
   Activity,
   AlertTriangle,
@@ -531,8 +534,76 @@ export const VaultMandiWidget: React.FC<{ store: AppStore }> = ({ store }) => {
   );
 };
 
+const NOTES_STORAGE_KEY = 'sutradhaar_notes_v1';
+
+interface DashboardNote {
+  id: string;
+  title?: string;
+  body?: string;
+  contentHtml?: string;
+  tag?: string;
+  locked?: boolean;
+  pinned?: boolean;
+  trashed?: boolean;
+  archived?: boolean;
+  updatedMs?: number;
+  updatedAt?: string;
+}
+
+function noteSnippet(note: DashboardNote): string {
+  const raw = note.body || note.contentHtml || '';
+  return raw
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function noteWordCount(note: DashboardNote): number {
+  const text = noteSnippet(note);
+  return text ? text.split(' ').filter(Boolean).length : 0;
+}
+
+function formatNoteTime(ms?: number): string {
+  if (!ms) return '';
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) {
+    return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+  }
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
 export const PinnedNotesWidget: React.FC<{ store: AppStore }> = ({ store }) => {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
+  const [notes, setNotes] = useState<DashboardNote[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+
+  const loadNotes = useCallback(async () => {
+    try {
+      const raw = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      const list: DashboardNote[] = Array.isArray(parsed) ? parsed : [];
+      const active = list
+        .filter((n) => n && !n.trashed && !n.archived)
+        .sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
+      setTotalCount(active.length);
+      setNotes(active.slice(0, 2));
+    } catch {
+      setNotes([]);
+      setTotalCount(0);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadNotes();
+    }, [loadNotes])
+  );
+
+  const openNotes = (label = 'Opened Notes Editor') => store.launchToolById('notes', label);
+
   return (
     <BentoCard contentStyle={{ padding: 14, gap: 10 }}>
       <View style={styles.rowBetween}>
@@ -540,43 +611,83 @@ export const PinnedNotesWidget: React.FC<{ store: AppStore }> = ({ store }) => {
           <FileText size={16} color={theme.amberText} />
           <Text style={[styles.cardHeading, { color: theme.text }]}>Pinned Notes</Text>
           <View style={{ backgroundColor: theme.amberBg, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 5 }}>
-            <Text style={monoText({ fontSize: 9, color: theme.amberText })}>{store.quickNotes.length}</Text>
+            <Text style={monoText({ fontSize: 9, color: theme.amberText })}>{totalCount}</Text>
           </View>
         </View>
-        <Pressable onPress={() => store.launchToolById('notes', 'Opened Notes Editor')}>
+        <Pressable onPress={() => openNotes()}>
           <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: theme.amberText }}>+ New / All ›</Text>
         </Pressable>
       </View>
-      <View style={styles.rowGap10}>
-        {store.quickNotes.map((note) => (
-          <Pressable
-            key={note.id}
-            onPress={() => store.launchToolById('notes', `Opened note "${note.title}"`)}
-            style={[styles.noteCard, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}
-          >
-            <View style={styles.rowBetween}>
-              <View style={styles.rowCenterGap}>
-                <View style={{ backgroundColor: theme.skyBg, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5 }}>
-                  <Text style={monoText({ fontSize: 8, color: theme.skyText })}>{note.tag}</Text>
+
+      {notes.length === 0 ? (
+        <Pressable
+          onPress={() => openNotes('Added a new note')}
+          style={[styles.noteCard, styles.emptyNoteCard, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}
+        >
+          <View style={[styles.emptyNoteIcon, { backgroundColor: theme.amberBg }]}>
+            <FileText size={18} color={theme.amberText} />
+          </View>
+          <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 12, color: theme.text, marginTop: 8 }}>
+            No notes yet
+          </Text>
+          <Text style={{ fontSize: 10, color: theme.textMuted, marginTop: 2 }}>
+            Tap to add your first note
+          </Text>
+        </Pressable>
+      ) : (
+        <View style={styles.rowGap10}>
+          {notes.map((note) => {
+            const locked = Boolean(note.locked);
+            const snippet = noteSnippet(note);
+            const words = noteWordCount(note);
+            return (
+              <Pressable
+                key={note.id}
+                onPress={() => openNotes(locked ? 'Opened a locked note' : `Opened note "${note.title || 'Untitled Note'}"`)}
+                style={[styles.noteCard, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}
+              >
+                <View style={styles.rowBetween}>
+                  <View style={styles.rowCenterGap}>
+                    {note.tag ? (
+                      <View style={{ backgroundColor: theme.skyBg, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5 }}>
+                        <Text style={monoText({ fontSize: 8, color: theme.skyText })}>{note.tag}</Text>
+                      </View>
+                    ) : null}
+                    {locked ? <Lock size={12} color={theme.amberText} /> : <Pin size={12} color={theme.roseText} />}
+                  </View>
                 </View>
-                {note.locked ? <Lock size={12} color={theme.amberText} /> : <Pin size={12} color={theme.roseText} />}
-              </View>
-            </View>
-            <Text numberOfLines={1} style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: theme.text, marginTop: 6 }}>
-              {note.title}
-            </Text>
-            {!store.isCompactDensity && (
-              <Text numberOfLines={2} style={{ fontSize: 9.5, color: theme.textMuted, marginTop: 2 }}>
-                {note.snippet}
-              </Text>
-            )}
-            <View style={[styles.rowBetween, { borderTopWidth: 1, borderTopColor: theme.border, marginTop: 8, paddingTop: 5 }]}>
-              <Text style={monoText({ fontSize: 8.5, color: theme.textMuted })}>{note.words}w</Text>
-              <Text style={monoText({ fontSize: 8.5, color: theme.textMuted })}>{note.updated}</Text>
-            </View>
-          </Pressable>
-        ))}
-      </View>
+                <Text numberOfLines={1} style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: theme.text, marginTop: 6 }}>
+                  {note.title || 'Untitled Note'}
+                </Text>
+                {locked ? (
+                  <View style={styles.lockedNoteContent}>
+                    <Text numberOfLines={2} style={{ fontSize: 9.5, color: theme.textMuted, opacity: 0.5 }}>
+                      Locked note content
+                    </Text>
+                    <BlurView
+                      intensity={isDark ? 28 : 22}
+                      tint={isDark ? 'dark' : 'light'}
+                      style={StyleSheet.absoluteFill}
+                    />
+                  </View>
+                ) : (
+                  !store.isCompactDensity && (
+                    <Text numberOfLines={2} style={{ fontSize: 9.5, color: theme.textMuted, marginTop: 2 }}>
+                      {snippet || 'No content'}
+                    </Text>
+                  )
+                )}
+                <View style={[styles.rowBetween, { borderTopWidth: 1, borderTopColor: theme.border, marginTop: 8, paddingTop: 5 }]}>
+                  <Text style={monoText({ fontSize: 8.5, color: theme.textMuted })}>{words}w</Text>
+                  <Text style={monoText({ fontSize: 8.5, color: theme.textMuted })}>
+                    {formatNoteTime(note.updatedMs) || note.updatedAt || ''}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </BentoCard>
   );
 };
@@ -647,5 +758,8 @@ const styles = StyleSheet.create({
   alertIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   upiBox: { flexDirection: 'row', alignItems: 'center', padding: 8, borderRadius: 12, gap: 6 },
   noteCard: { flex: 1, borderRadius: 16, borderWidth: 1, padding: 10 },
+  emptyNoteCard: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 18 },
+  emptyNoteIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  lockedNoteContent: { marginTop: 2, minHeight: 26, borderRadius: 6, overflow: 'hidden', justifyContent: 'center' },
   actRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, padding: 8 },
 });
