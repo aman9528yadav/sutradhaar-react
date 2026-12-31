@@ -167,6 +167,10 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         router.push('/mandi');
         return;
       }
+      if (found.id === 'qr') {
+        router.push('/qr');
+        return;
+      }
       if (found.id === 'calculator') setCalcLaunchCount((c) => c + 1);
       setActiveTool(found);
       logActivity(found.id, customLabel || `Launched ${found.name}`, found.category);
