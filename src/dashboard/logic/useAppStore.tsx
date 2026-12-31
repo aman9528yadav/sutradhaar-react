@@ -278,9 +278,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   const [dismissedNotifIds, setDismissedNotifIds] = useState<Record<string, boolean>>({});
   const [showNotifications, setShowNotifications] = useState(false);
 
-  const [timerLaunchCount, setTimerLaunchCount] = useState(0);
-  const [timerLaunchDate, setTimerLaunchDate] = useState(getLocalDateKey());
-  const timerLaunchDateRef = useRef(timerLaunchDate);
   const [upiCopied, setUpiCopied] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -320,19 +317,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
           if (typeof parsed.isCompactDensity === 'boolean') setIsCompactDensity(parsed.isCompactDensity);
           if (parsed.completedEventIds) setCompletedEventIds(parsed.completedEventIds);
           if (parsed.extraEvents) setExtraEvents(parsed.extraEvents);
-          if (typeof parsed.timerLaunchCount === 'number') {
-            const savedDate = parsed.timerLaunchDate;
-            const today = getLocalDateKey();
-            if (savedDate === today) {
-              setTimerLaunchCount(parsed.timerLaunchCount);
-              setTimerLaunchDate(savedDate);
-              timerLaunchDateRef.current = savedDate;
-            } else {
-              setTimerLaunchCount(0);
-              setTimerLaunchDate(today);
-              timerLaunchDateRef.current = today;
-            }
-          }
         }
       } catch {
         // Ignore storage read failures gracefully
@@ -353,11 +337,9 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         habits,
         completedEventIds,
         extraEvents,
-        timerLaunchCount,
-        timerLaunchDate,
       })
     ).catch(() => {});
-  }, [hydrated, pinnedIds, widgetConfig, isCompactDensity, habits, completedEventIds, extraEvents, timerLaunchCount, timerLaunchDate]);
+  }, [hydrated, pinnedIds, widgetConfig, isCompactDensity, habits, completedEventIds, extraEvents]);
 
   const triggerToast = useCallback((msg: string, icon = '⚡') => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -376,17 +358,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     (id: string, customLabel?: string) => {
       const found = ALL_TOOLS.find((t) => t.id === id);
       if (!found) return;
-      if (found.id === 'timer') {
-        const today = getLocalDateKey();
-        if (timerLaunchDateRef.current !== today) {
-          timerLaunchDateRef.current = today;
-          setTimerLaunchCount(1);
-        } else {
-          setTimerLaunchCount((prev) => prev + 1);
-        }
-        router.push('/timer');
-        return;
-      }
       if (found.id === 'stopwatch') {
         router.push('/stopwatch');
         return;
@@ -734,7 +705,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     quickNotes: INITIAL_QUICK_NOTES,
     notificationsList, dismissNotification, clearAllNotifications,
     activityFeed,
-    timerLaunchCount,
     upiCopied, copyUpiId,
     toast, triggerToast,
     launchToolById,

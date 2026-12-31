@@ -191,19 +191,6 @@ export const HeroCommandDock: React.FC<Props> = ({ store, onJumpCalendar, onJump
         </Pressable>
 
         <Pressable
-          onPress={() => store.launchToolById('timer')}
-          style={[styles.statPill, { backgroundColor: theme.roseBg, borderColor: theme.roseBorder }]}
-        >
-          <View style={styles.statTop}>
-            <Clock size={14} color={theme.roseText} />
-            <Text style={monoText({ color: theme.roseText, fontSize: 13, fontFamily: FONTS.monoExtraBold })}>
-              {store.timerLaunchCount}
-            </Text>
-          </View>
-          <Text style={[styles.statLabel, { color: theme.textMuted }]}>Timer Opens</Text>
-        </Pressable>
-
-        <Pressable
           onPress={onJumpFocus}
           style={[styles.statPill, { backgroundColor: theme.limeBg, borderColor: theme.limeBorder }]}
         >
