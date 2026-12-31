@@ -152,6 +152,10 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         router.push('/warranty');
         return;
       }
+      if (found.id === 'converter') {
+        router.push('/converter');
+        return;
+      }
       if (found.id === 'calculator') setCalcLaunchCount((c) => c + 1);
       setActiveTool(found);
       logActivity(found.id, customLabel || `Launched ${found.name}`, found.category);

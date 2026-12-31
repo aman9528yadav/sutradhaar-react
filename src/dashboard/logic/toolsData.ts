@@ -33,7 +33,7 @@ export interface ToolItem {
 export const ALL_TOOLS: ToolItem[] = [
   { id: 'calculator', name: 'Calculator', category: 'Utilities', component: 'CalculatorTool', icon: Calculator },
   { id: 'calendar', name: 'Calendar', category: 'Productivity', component: 'CalendarTool', icon: Calendar },
-  { id: 'converter', name: 'Unit & FX', category: 'Finance', component: 'UnitFxTool', icon: ArrowLeftRight },
+  { id: 'converter', name: 'Unit & FX', category: 'Finance', component: 'UnitConvertorTool', icon: ArrowLeftRight },
   { id: 'budget', name: 'Budget Tracker', category: 'Finance', component: 'BudgetTrackerTool', icon: Wallet },
   { id: 'timer', name: 'Timer', category: 'Productivity', component: 'TimerTool', icon: Timer },
   { id: 'stopwatch', name: 'Stopwatch', category: 'Productivity', component: 'StopwatchTool', icon: Watch },
