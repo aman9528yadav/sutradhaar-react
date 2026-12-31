@@ -278,7 +278,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   const [dismissedNotifIds, setDismissedNotifIds] = useState<Record<string, boolean>>({});
   const [showNotifications, setShowNotifications] = useState(false);
 
-  const [calcLaunchCount, setCalcLaunchCount] = useState(0);
   const [timerLaunchCount, setTimerLaunchCount] = useState(0);
   const [timerLaunchDate, setTimerLaunchDate] = useState(getLocalDateKey());
   const timerLaunchDateRef = useRef(timerLaunchDate);
@@ -321,7 +320,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
           if (typeof parsed.isCompactDensity === 'boolean') setIsCompactDensity(parsed.isCompactDensity);
           if (parsed.completedEventIds) setCompletedEventIds(parsed.completedEventIds);
           if (parsed.extraEvents) setExtraEvents(parsed.extraEvents);
-          if (typeof parsed.calcLaunchCount === 'number') setCalcLaunchCount(parsed.calcLaunchCount);
           if (typeof parsed.timerLaunchCount === 'number') {
             const savedDate = parsed.timerLaunchDate;
             const today = getLocalDateKey();
@@ -355,12 +353,11 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         habits,
         completedEventIds,
         extraEvents,
-        calcLaunchCount,
         timerLaunchCount,
         timerLaunchDate,
       })
     ).catch(() => {});
-  }, [hydrated, pinnedIds, widgetConfig, isCompactDensity, habits, completedEventIds, extraEvents, calcLaunchCount, timerLaunchCount, timerLaunchDate]);
+  }, [hydrated, pinnedIds, widgetConfig, isCompactDensity, habits, completedEventIds, extraEvents, timerLaunchCount, timerLaunchDate]);
 
   const triggerToast = useCallback((msg: string, icon = '⚡') => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -737,7 +734,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     quickNotes: INITIAL_QUICK_NOTES,
     notificationsList, dismissNotification, clearAllNotifications,
     activityFeed,
-    calcLaunchCount,
     timerLaunchCount,
     upiCopied, copyUpiId,
     toast, triggerToast,

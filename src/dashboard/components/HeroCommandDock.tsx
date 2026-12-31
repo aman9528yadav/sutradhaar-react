@@ -2,7 +2,6 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   ArrowUpRight,
-  Calculator,
   CheckCircle2,
   Clock,
   CornerDownLeft,
@@ -16,6 +15,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { FONTS, monoText } from '../theme/tokens';
 import { HeroSurface, LimeButton3D } from '../theme/surfaces';
 import { AppStore } from '../logic/useAppStore';
+import { useHistoryStore } from '../../history/HistoryStore';
 
 interface Props {
   store: AppStore;
@@ -25,6 +25,7 @@ interface Props {
 
 export const HeroCommandDock: React.FC<Props> = ({ store, onJumpCalendar, onJumpFocus }) => {
   const { theme } = useTheme();
+  const { items: historyItems } = useHistoryStore();
   const hasFestival = Boolean(store.activeTimelineDay.festival);
 
   return (
@@ -177,16 +178,16 @@ export const HeroCommandDock: React.FC<Props> = ({ store, onJumpCalendar, onJump
         </Pressable>
 
         <Pressable
-          onPress={() => store.launchToolById('calculator')}
-          style={[styles.statPill, { backgroundColor: theme.skyBg, borderColor: theme.skyBorder }]}
+          onPress={() => router.push('/history')}
+          style={[styles.statPill, { backgroundColor: theme.roseBg, borderColor: theme.roseBorder }]}
         >
           <View style={styles.statTop}>
-            <Calculator size={14} color={theme.skyText} />
-            <Text style={monoText({ color: theme.skyText, fontSize: 13, fontFamily: FONTS.monoExtraBold })}>
-              {store.calcLaunchCount}
+            <Clock size={14} color={theme.roseText} />
+            <Text style={monoText({ color: theme.roseText, fontSize: 13, fontFamily: FONTS.monoExtraBold })}>
+              {historyItems.length}
             </Text>
           </View>
-          <Text style={[styles.statLabel, { color: theme.textMuted }]}>Calculations</Text>
+          <Text style={[styles.statLabel, { color: theme.textMuted }]}>Total History</Text>
         </Pressable>
 
         <Pressable
