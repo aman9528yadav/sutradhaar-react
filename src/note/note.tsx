@@ -1831,7 +1831,8 @@ function NoteEditorScreen({
   return (
     <KeyboardAvoidingView
       style={[styles.flex1, { paddingBottom: keyboardHeight > 0 ? keyboardHeight : insets.bottom }]}
-      behavior={undefined}
+      behavior={Platform.OS === 'ios' ? 'position' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
     >
       {/* Editor Header */}
       {!focusMode ? (
@@ -1889,7 +1890,11 @@ function NoteEditorScreen({
         </View>
       )}
 
-      <ScrollView style={[styles.flex1, { backgroundColor: theme.shellBg }]} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        style={[styles.flex1, { backgroundColor: theme.shellBg }]}
+        contentContainerStyle={{ padding: 16, paddingBottom: keyboardHeight > 0 ? keyboardHeight + 70 : 80 }}
+      >
         <TextInput
           value={note.title}
           onChangeText={(t) => onUpdate({ title: t })}
