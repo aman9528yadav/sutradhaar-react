@@ -1,5 +1,6 @@
+import { Platform, StatusBar as RNStatusBar, View } from 'react-native';
 import { Stack, ThemeProvider as NavigationThemeProvider, DarkTheme, DefaultTheme } from 'expo-router';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '../dashboard/theme/ThemeContext';
 import { HistoryProvider } from '../history/HistoryStore';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -28,6 +29,11 @@ if (errorUtils?.setGlobalHandler) {
 
 function RootNavigator() {
   const { isDark, theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  // Edge-to-edge Android often reports a 0 top inset. Fall back to the status-bar height
+  // so every screen starts below the clock and notification icons.
+  const statusFallback = Platform.OS === 'android' ? RNStatusBar.currentHeight ?? 0 : 0;
+  const topPad = insets.top > 0 ? 0 : statusFallback;
   const base = isDark ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
@@ -40,12 +46,14 @@ function RootNavigator() {
 
   return (
     <NavigationThemeProvider value={navTheme}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.screenBg },
-        }}
-      />
+      <View style={{ flex: 1, paddingTop: topPad, backgroundColor: theme.screenBg }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.screenBg },
+          }}
+        />
+      </View>
     </NavigationThemeProvider>
   );
 }

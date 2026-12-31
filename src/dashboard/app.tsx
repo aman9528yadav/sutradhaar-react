@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useFonts,
   PlusJakartaSans_400Regular,
@@ -253,11 +253,7 @@ export default function App() {
     JetBrainsMono_800ExtraBold,
   });
 
-  return (
-    <SafeAreaProvider>
-      <DashboardShell />
-    </SafeAreaProvider>
-  );
+  return <DashboardShell />;
 }
 
 const styles = StyleSheet.create({

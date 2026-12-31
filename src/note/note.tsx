@@ -7,13 +7,14 @@ import {
   ScrollView,
   Modal,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   AppState,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   FlatList,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { WebView } from 'react-native-webview';
 import * as ImagePicker from 'expo-image-picker';
@@ -871,7 +872,7 @@ export default function NotesApp() {
 
   return (
     <SafeAreaView style={[styles.flex1, { backgroundColor: theme.shellBg }]}>
-      <StatusBar barStyle={darkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.headerBg} />
+      <StatusBar barStyle={darkMode ? 'light-content' : 'dark-content'} />
 
       {!activeNote ? (
         <AllNotesScreen
@@ -1708,6 +1709,21 @@ function NoteEditorScreen({
 }: any) {
   const webViewRef = useRef<WebView>(null);
   const sketchWebRef = useRef<WebView>(null);
+  const insets = useSafeAreaInsets();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const [historyMap, setHistoryMap] = useState<Record<string, { undo: string[]; redo: string[] }>>({});
   const currentHistory = historyMap[note.id] || { undo: [], redo: [] };
@@ -1813,7 +1829,10 @@ function NoteEditorScreen({
   );
 
   return (
-    <KeyboardAvoidingView style={styles.flex1} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={[styles.flex1, { paddingBottom: keyboardHeight > 0 ? keyboardHeight : insets.bottom }]}
+      behavior={undefined}
+    >
       {/* Editor Header */}
       {!focusMode ? (
         <View style={[styles.header, { backgroundColor: theme.headerBg, borderBottomColor: theme.headerBorder }]}>
@@ -1945,21 +1964,22 @@ function NoteEditorScreen({
 
         {/* Rich Text Editor WebView */}
         <View style={{ height: 280, marginTop: 12 }}>
-          <WebView
+        {/* @ts-ignore — react-native-webview v11 types produce 'never' for all props; runtime OK */}
+        <WebView
             ref={webViewRef}
             originWhitelist={['*']}
             source={{ html: editorHtml }}
             style={{ backgroundColor: 'transparent', flex: 1 }}
             scrollEnabled={true}
-            onMessage={(e) => {
+            onMessage={(e: any) => {
               try {
-                const msg = JSON.parse(e.nativeEvent.data);
-                if (msg.type === 'sync') onUpdate({ contentHtml: msg.html, body: msg.text.trim() });
-                if (msg.type === 'state') setActiveFormats(msg);
+                const msg = JSON.parse(e.nativeEvent?.data);
+                if (msg?.type === 'sync') onUpdate({ contentHtml: msg.html, body: msg.text.trim() });
+                if (msg?.type === 'state') setActiveFormats(msg);
               } catch {}
             }}
           />
-        </View>
+          </View>
 
         {/* Checklist */}
         {note.checklist.length > 0 && (
@@ -2204,6 +2224,7 @@ function NoteEditorScreen({
               <TouchableOpacity onPress={() => setSketchOpen(false)}><X size={16} color={theme.textPrimary} /></TouchableOpacity>
             </View>
             <View style={{ height: 200, borderRadius: 16, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+              {/* @ts-ignore — react-native-webview v11 types produce 'never' for all props; runtime OK */}
               <WebView
                 ref={sketchWebRef}
                 originWhitelist={['*']}
@@ -2217,8 +2238,8 @@ function NoteEditorScreen({
                     window.__export=()=>window.ReactNativeWebView.postMessage(c.toDataURL('image/png'));
                   </script></body></html>`,
                 }}
-                onMessage={(e) => {
-                  exec('insertHTML', `<p><img src="${e.nativeEvent.data}" /></p><p><br></p>`);
+                onMessage={(e: any) => {
+                  exec('insertHTML', `<p><img src="${e.nativeEvent?.data}" /></p><p><br></p>`);
                   setSketchOpen(false);
                   triggerToast('Sketch inserted');
                 }}
