@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
+import { useTheme } from '../dashboard/theme/ThemeContext';
 import Svg, { Circle, Path, Line, Rect } from 'react-native-svg';
 import {
   Check,
@@ -34,8 +35,6 @@ import {
   ChevronRight,
   Volume2,
   VolumeX,
-  Sun,
-  Moon,
   Palette,
   Sliders,
   ArrowLeft,
@@ -559,7 +558,8 @@ export default function App() {
   }, [appData.habits, appData.settings, todayKey]);
 
   const accent = THEMES[appData.settings?.themeId] || THEMES.emerald;
-  const isDark = Boolean(appData.settings?.darkMode);
+  // Dark mode follows the app-wide global theme (no per-tool toggle).
+  const { isDark } = useTheme();
 
   const colors = {
     shellBg: isDark ? accent.darkShellBg : accent.lightShellBg,
@@ -924,13 +924,6 @@ export default function App() {
             activeOpacity={0.75}
           >
             <Palette size={14} color={colors.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => updateSettings({ darkMode: !isDark })}
-            style={[styles.headerSmallBtn, { backgroundColor: colors.subTileBg, borderColor: colors.borderSubtle }]}
-            activeOpacity={0.75}
-          >
-            {isDark ? <Sun size={14} color={colors.text} /> : <Moon size={14} color={colors.text} />}
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setSubScreen(subScreen === 'settings' ? null : 'settings')}
@@ -2618,7 +2611,6 @@ function SettingsScreen({
       <View style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
         <Text style={[styles.cardHeading, { color: colors.text, marginBottom: 8 }]}>Preferences</Text>
         {[
-          { key: 'darkMode', label: 'Dark Mode' },
           { key: 'notificationsEnabled', label: 'Notifications & Alarms' },
           { key: 'soundEnabled', label: 'Sound Effects' },
           { key: 'hapticsEnabled', label: 'Haptic Vibration' },

@@ -20,6 +20,7 @@ import { WebView } from 'react-native-webview';
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 import * as Crypto from 'expo-crypto';
+import { useTheme } from '../dashboard/theme/ThemeContext';
 import {
   FileText,
   Lock,
@@ -32,8 +33,6 @@ import {
   Search,
   LayoutGrid,
   List as ListIcon,
-  Sun,
-  Moon,
   Sparkles,
   ChevronLeft,
   ArrowLeft,
@@ -507,7 +506,8 @@ function formatDueBadge(isoDate: string, fallbackLabel: string) {
 // ============================================================================
 export default function NotesApp() {
   const [colorThemeKey, setColorThemeKey] = useState('emerald');
-  const [darkMode, setDarkMode] = useState(false);
+  // Dark mode follows the app-wide global theme (no per-tool toggle).
+  const { isDark: darkMode } = useTheme();
 
   const activeThemeSpec = COLOR_THEMES[colorThemeKey] || COLOR_THEMES.emerald;
   const theme = darkMode ? activeThemeSpec.dark : activeThemeSpec.light;
@@ -880,7 +880,6 @@ export default function NotesApp() {
           colorThemeKey={colorThemeKey}
           setColorThemeKey={setColorThemeKey}
           darkMode={darkMode}
-          setDarkMode={setDarkMode}
           notes={visibleNotes}
           trashCount={trashCount}
           filterChips={filterChips}
@@ -934,7 +933,6 @@ export default function NotesApp() {
           colorThemeKey={colorThemeKey}
           setColorThemeKey={setColorThemeKey}
           darkMode={darkMode}
-          setDarkMode={setDarkMode}
           note={activeNote}
           allNotes={notes}
           hasVaultPin={Boolean(vaultPinHash)}
@@ -1176,7 +1174,7 @@ export default function NotesApp() {
 // ============================================================================
 // THEME PICKER MODAL
 // ============================================================================
-function ThemePickerButton({ theme, colorThemeKey, setColorThemeKey, darkMode, setDarkMode, triggerToast }: any) {
+function ThemePickerButton({ theme, colorThemeKey, setColorThemeKey, darkMode, triggerToast }: any) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -1192,13 +1190,7 @@ function ThemePickerButton({ theme, colorThemeKey, setColorThemeKey, darkMode, s
           <TouchableOpacity activeOpacity={1} onPress={() => {}} style={[styles.modalCard, { maxWidth: 260, backgroundColor: theme.modalBg, borderColor: theme.shellBorder }]}>
             <View style={[styles.rowBetween, { marginBottom: 10 }]}>
               <Text style={{ fontSize: 11, fontWeight: '700', color: theme.textMuted, textTransform: 'uppercase' }}>Theme</Text>
-              <TouchableOpacity
-                onPress={() => setDarkMode(!darkMode)}
-                style={[styles.modeToggle, { backgroundColor: theme.accentSoftBg }]}
-              >
-                {darkMode ? <Moon size={12} color={theme.accentSoftText} /> : <Sun size={12} color={theme.accentSoftText} />}
-                <Text style={{ fontSize: 10, fontWeight: '700', color: theme.accentSoftText }}>{darkMode ? 'Dark' : 'Light'}</Text>
-              </TouchableOpacity>
+              <Text style={{ fontSize: 10, fontWeight: '700', color: theme.textMuted }}>{darkMode ? 'Dark' : 'Light'}</Text>
             </View>
             {Object.values(COLOR_THEMES).map((item: any) => (
               <TouchableOpacity
@@ -1235,7 +1227,6 @@ function AllNotesScreen({
   colorThemeKey,
   setColorThemeKey,
   darkMode,
-  setDarkMode,
   notes,
   trashCount,
   filterChips,
@@ -1298,10 +1289,7 @@ function AllNotesScreen({
           <TouchableOpacity onPress={onOpenPinSettings} style={styles.iconCircle}>
             <KeyRound size={16} color="#F59E0B" />
           </TouchableOpacity>
-          <ThemePickerButton theme={theme} colorThemeKey={colorThemeKey} setColorThemeKey={setColorThemeKey} darkMode={darkMode} setDarkMode={setDarkMode} triggerToast={triggerToast} />
-          <TouchableOpacity onPress={() => setDarkMode(!darkMode)} style={styles.iconCircle}>
-            {darkMode ? <Sun size={16} color={theme.accentText} /> : <Moon size={16} color={theme.accentText} />}
-          </TouchableOpacity>
+          <ThemePickerButton theme={theme} colorThemeKey={colorThemeKey} setColorThemeKey={setColorThemeKey} darkMode={darkMode} triggerToast={triggerToast} />
         </View>
       </View>
 
@@ -1695,7 +1683,6 @@ function NoteEditorScreen({
   colorThemeKey,
   setColorThemeKey,
   darkMode,
-  setDarkMode,
   note,
   allNotes,
   hasVaultPin,
@@ -1853,7 +1840,7 @@ function NoteEditorScreen({
             <TouchableOpacity onPress={handleEvaluateEquals} style={[styles.eqBtn, { backgroundColor: theme.accentSoftBg }]}>
               <Text style={{ fontSize: 15, fontWeight: '700', color: theme.accentSoftText }}>=</Text>
             </TouchableOpacity>
-            <ThemePickerButton theme={theme} colorThemeKey={colorThemeKey} setColorThemeKey={setColorThemeKey} darkMode={darkMode} setDarkMode={setDarkMode} triggerToast={triggerToast} />
+            <ThemePickerButton theme={theme} colorThemeKey={colorThemeKey} setColorThemeKey={setColorThemeKey} darkMode={darkMode} triggerToast={triggerToast} />
             <TouchableOpacity onPress={onClose} style={[styles.doneBtn, { backgroundColor: theme.accentBg }]}>
               <Text style={{ fontSize: 12, fontWeight: '600', color: '#FFFFFF' }}>Done</Text>
             </TouchableOpacity>
