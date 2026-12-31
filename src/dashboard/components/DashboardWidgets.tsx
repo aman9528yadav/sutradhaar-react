@@ -116,7 +116,7 @@ export const QuickAppsWidget: React.FC<{ store: AppStore }> = ({ store }) => {
         <View style={styles.rowCenterGap}>
           <Zap size={16} color={theme.limeText} />
           <Text style={[styles.cardHeading, { color: theme.text }]}>Quick Apps</Text>
-          <Text style={monoText({ fontSize: 9.5, color: theme.textMuted })}>({store.pinnedTools.length}/8)</Text>
+          <Text style={monoText({ fontSize: 9.5, color: theme.textMuted })}>{store.pinnedTools.length}/8</Text>
         </View>
         <View style={styles.rowCenterGap}>
           <Pressable
@@ -161,7 +161,7 @@ export const QuickAppsWidget: React.FC<{ store: AppStore }> = ({ store }) => {
                 >
                   <Icon size={compact ? 16 : 20} color="#FFFFFF" />
                 </SquircleIcon>
-                <Text numberOfLines={1} style={[styles.appName, { color: theme.text }]}>
+                <Text numberOfLines={2} style={[styles.appName, { color: theme.text, textAlign: 'center', lineHeight: 12 }]}>
                   {tool.name}
                 </Text>
               </Pressable>

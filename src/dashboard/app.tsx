@@ -234,7 +234,7 @@ const DashboardShell: React.FC = () => {
                     <SquircleIcon colors={TOOL_GRADIENTS[tool.id]} size={48} radius={16}>
                       <Icon size={24} color="#FFFFFF" />
                     </SquircleIcon>
-                    <Text numberOfLines={1} style={[styles.toolName, { color: theme.text }]}>
+                    <Text numberOfLines={2} style={[styles.toolName, { color: theme.text, textAlign: 'center', lineHeight: 14 }]}>
                       {tool.name}
                     </Text>
                   </BentoCard>
