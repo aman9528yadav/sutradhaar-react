@@ -4,13 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRestoreHistoryItem } from '../history/restore';
 import { useCalculator } from './usecalculator';
 import { getThemeTokens } from './themeAndMath';
-import { DisplayHeader } from './display header';
-import { Keypad } from './componet keyboard';
+import { DisplayHeader } from './DisplayHeader';
+import { Keypad } from './Keypad';
 import {
   CustomizeModal,
   HistoryModal,
   BudgetModal,
-} from './componet model';
+} from './CalculatorModals';
+import { styles } from './styles';
 
 interface CalculatorScreenProps {
   onBack?: () => void;
@@ -299,21 +300,3 @@ export const CalculatorScreen: React.FC<CalculatorScreenProps> = ({ onBack, isDa
   );
 };
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'center',
-  },
-  backdropInner: {
-    flex: 1,
-    backgroundColor: 'transparent',
-  },
-  safeArea: {
-    flex: 1,
-    backgroundColor: 'transparent',
-  },
-  screen: {
-    flex: 1,
-  },
-});

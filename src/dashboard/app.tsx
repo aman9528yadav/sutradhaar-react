@@ -48,7 +48,7 @@ import {
   WidgetCustomizer,
 } from './components/DashboardWidgets';
 import { BottomDock } from './components/BottomDock';
-import SettingsApp from '../settings/part_4_main_app_screen';
+import SettingsApp from '../settings/SettingsScreen';
 import { DynamicToast, NotificationsSheet } from './components/Overlays';
 import { ToolMountSheet } from './tools/toolRouter';
 

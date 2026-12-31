@@ -1,5 +1,5 @@
 import React from 'react';
-import WarrantyApp from '../warrenty/warrenty';
+import WarrantyApp from '../warranty/warranty';
 
 export default function WarrantyRoute() {
   return <WarrantyApp />;

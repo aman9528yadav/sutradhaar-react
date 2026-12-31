@@ -16,7 +16,7 @@ import {
   DEFAULT_CUSTOM_EVENTS,
   INDIAN_FESTIVALS,
   getPanchangForDate,
-} from '../../calender/calender';
+} from '../../calendar/calendar';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -32,7 +32,7 @@ function formatISODate(iso: string) {
 }
 
 // Today's panchang / festivals / custom events from the Calendar tool's own data
-// (src/calender) — replaces the dashboard's previous built-in calendar data.
+// (src/calendar) — replaces the dashboard's previous built-in calendar data.
 export function useTodayCalendar() {
   const todayISO = todayISOKey();
   const panchang = useMemo(() => getPanchangForDate(todayISO), [todayISO]);

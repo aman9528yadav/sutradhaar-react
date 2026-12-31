@@ -1,6 +1,6 @@
 import React from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import PocketTool from '../pocket -tool/pocket-tool';
+import PocketTool from '../pocket-tool/pocket-tool';
 
 const TABS = ['discount', 'emi', 'split'] as const;
 
