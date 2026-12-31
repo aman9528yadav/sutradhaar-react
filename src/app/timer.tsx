@@ -8,7 +8,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { BlurView } from 'expo-blur';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { getTheme, COLORS } from '../timer/utils/theme';
 import {
   ChimeTone,
@@ -24,12 +24,11 @@ import {
   triggerHaptic,
 } from '../timer/utils/feedback';
 import { useTimerStorage } from '../timer/hooks/useTimerStorage';
+import { useTheme } from '../dashboard/theme/ThemeContext';
 import {
   ArrowLeftIcon,
   ClockIcon,
   ExpandIcon,
-  MoonIcon,
-  SunIcon,
   VolumeOffIcon,
   VolumeOnIcon,
 } from '../timer/components/Icons';
@@ -39,9 +38,8 @@ import { FullscreenLedDisplay } from '../timer/components/FullscreenLedDisplay';
 
 export default function TimerRoute() {
   const { hydrated, savedState, persistState } = useTimerStorage();
-  const insets = useSafeAreaInsets();
 
-  const [darkMode, setDarkMode] = useState(savedState.darkMode);
+  const { isDark: darkMode } = useTheme();
   const [muted, setMuted] = useState(savedState.muted);
   const [chimeTone, setChimeTone] = useState<ChimeTone>(savedState.chimeTone);
   const [voiceAnnounce, setVoiceAnnounce] = useState(savedState.voiceAnnounce);
@@ -73,7 +71,6 @@ export default function TimerRoute() {
   useEffect(() => {
     if (!hydrated || hasLoadedRef.current) return;
     hasLoadedRef.current = true;
-    setDarkMode(savedState.darkMode);
     setMuted(savedState.muted);
     setChimeTone(savedState.chimeTone);
     setVoiceAnnounce(savedState.voiceAnnounce);
@@ -91,7 +88,6 @@ export default function TimerRoute() {
     if (!hasLoadedRef.current) return;
     persistState({
       ...savedState,
-      darkMode,
       muted,
       chimeTone,
       voiceAnnounce,
@@ -104,7 +100,6 @@ export default function TimerRoute() {
       savedTimers,
     });
   }, [
-    darkMode,
     muted,
     chimeTone,
     voiceAnnounce,
@@ -293,7 +288,7 @@ export default function TimerRoute() {
           {
             backgroundColor: theme.bgCard,
             borderBottomColor: theme.border,
-            paddingTop: Math.max(insets.top, 4),
+            paddingTop: 10,
             paddingBottom: 8,
           },
         ]}
@@ -323,16 +318,6 @@ export default function TimerRoute() {
               style={[styles.iconBtn, { backgroundColor: theme.bgTile, borderColor: theme.border }]}
             >
               {muted ? <VolumeOffIcon size={15} color={COLORS.rose} /> : <VolumeOnIcon size={15} color={theme.accentText} />}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => {
-                setDarkMode((d) => !d);
-                triggerHaptic('light');
-              }}
-              style={[styles.iconBtn, { backgroundColor: theme.bgTile, borderColor: theme.border }]}
-            >
-              {darkMode ? <SunIcon size={15} color="#FBBF24" /> : <MoonIcon size={15} color={theme.textSub} />}
             </TouchableOpacity>
 
             <TouchableOpacity

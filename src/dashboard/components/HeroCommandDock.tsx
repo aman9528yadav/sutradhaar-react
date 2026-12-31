@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS, monoText } from '../theme/tokens';
 import { HeroSurface, LimeButton3D } from '../theme/surfaces';
@@ -34,7 +35,7 @@ export const HeroCommandDock: React.FC<Props> = ({ store, onJumpCalendar, onJump
             GOOD DAY • 4 DEC 2026
           </Text>
           <Pressable
-            onPress={() => store.setActiveTab('pro')}
+            onPress={() => router.push('/membership')}
             style={[styles.pill, { backgroundColor: theme.amberBg, borderColor: theme.amberBorder }]}
           >
             <Text style={[styles.pillText, monoText({ color: theme.amberText })]}>⚡ BASIC FREE</Text>

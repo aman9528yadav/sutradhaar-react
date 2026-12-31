@@ -21,7 +21,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Home, ArrowLeftRight, PieChart, BarChart3, User, Plus, Search,
-  Bell, Sun, Moon, Wallet, CreditCard, Smartphone, Banknote,
+  Bell, Wallet, CreditCard, Smartphone, Banknote,
   TrendingUp, Target, Receipt, Calendar, CheckCircle2,
   AlertTriangle, AlertCircle, Sparkles, ShieldCheck,
   Download, Trash2, Edit3, Copy, ChevronRight, ChevronLeft, X,
@@ -779,10 +779,8 @@ export function BudgetScreen({ onBack, isDarkTheme }: BudgetScreenProps = {}) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
-  const [themeOverride, setThemeOverride] = useState<'dark' | 'light' | null>(null);
-
   const effectiveThemeMode =
-    themeOverride ?? (isDarkTheme !== undefined ? (isDarkTheme ? 'dark' : 'light') : state.settings.theme);
+    isDarkTheme !== undefined ? (isDarkTheme ? 'dark' : 'light') : state.settings.theme;
   const theme = effectiveThemeMode === 'dark' ? darkTheme : lightTheme;
 
   useEffect(() => {
@@ -1033,16 +1031,6 @@ export function BudgetScreen({ onBack, isDarkTheme }: BudgetScreenProps = {}) {
             <TouchableOpacity onPress={() => setNotifOpen(true)} style={[styles.headerBtn, { backgroundColor: theme.card, borderColor: theme.border }]}>
               <Bell size={17} color={theme.textSub} />
               {unpaidAlerts.length > 0 && <View style={styles.notifDot} />}
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => {
-                const next = theme.isDark ? 'light' : 'dark';
-                setThemeOverride(next);
-                setState((p: any) => ({ ...p, settings: { ...p.settings, theme: next } }));
-              }}
-              style={[styles.headerBtn, { backgroundColor: theme.card, borderColor: theme.border }]}
-            >
-              {theme.isDark ? <Sun size={17} color={theme.textSub} /> : <Moon size={17} color={theme.textSub} />}
             </TouchableOpacity>
           </View>
         </View>

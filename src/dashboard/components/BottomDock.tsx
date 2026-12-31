@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { Crown, Home, LayoutGrid, MessageSquare, Settings, User } from 'lucide-react-native';
 import { useTheme } from '../theme/ThemeContext';
@@ -51,7 +52,17 @@ export const BottomDock: React.FC<{ store: AppStore; bottomInset: number }> = ({
             const activeColor = tab.id === 'pro' ? theme.amberText : theme.limeText;
             const color = active ? activeColor : theme.textMuted;
             return (
-              <Pressable key={tab.id} onPress={() => store.setActiveTab(tab.id)} style={styles.tab}>
+              <Pressable
+                key={tab.id}
+                onPress={() =>
+                  tab.id === 'pro'
+                    ? router.push('/membership')
+                    : tab.id === 'profile'
+                      ? router.push('/auth')
+                      : store.setActiveTab(tab.id)
+                }
+                style={styles.tab}
+              >
                 {active && <View style={[styles.indicator, { backgroundColor: activeColor }]} />}
                 <View style={[styles.iconWrap, active && { backgroundColor: tab.id === 'pro' ? theme.amberBg : theme.limeBg }]}>
                   <Icon size={17} color={color} />

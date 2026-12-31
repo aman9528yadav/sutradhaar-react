@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { Bell, Moon, SlidersHorizontal, Sun } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -79,7 +80,7 @@ export const HeaderBar: React.FC<{ store: AppStore }> = ({ store }) => {
             {store.notificationsList.length > 0 && <View style={styles.dot} />}
           </Pressable>
 
-          <Pressable onPress={() => store.setActiveTab('profile')}>
+          <Pressable onPress={() => router.push('/auth')}>
             <LinearGradient
               colors={['#A3E635', '#22D3EE']}
               start={{ x: 0, y: 0 }}

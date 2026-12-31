@@ -27,7 +27,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Crown, Heart, Moon, Search, Sun, X } from 'lucide-react-native';
 
-import { ThemeProvider, useTheme } from './theme/ThemeContext';
+import { useTheme } from './theme/ThemeContext';
 import { FONTS, TOOL_GRADIENTS, monoText } from './theme/tokens';
 import { BentoCard, HeroSurface, SquircleIcon } from './theme/surfaces';
 import { useAppStore } from './logic/useAppStore';
@@ -225,10 +225,6 @@ const DashboardShell: React.FC = () => {
           </View>
         )}
 
-        {store.activeTab === 'pro' && (
-          <View style={styles.sectionGap} />
-        )}
-
         {store.activeTab === 'profile' && (
           <View style={styles.sectionGap} />
         )}
@@ -259,9 +255,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider initialDark={false}>
-        <DashboardShell />
-      </ThemeProvider>
+      <DashboardShell />
     </SafeAreaProvider>
   );
 }

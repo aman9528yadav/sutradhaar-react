@@ -8,7 +8,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { BlurView } from 'expo-blur';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { getTheme, COLORS } from '../timer/utils/theme';
 import {
   LapRecord,
@@ -20,10 +20,9 @@ import {
   triggerHaptic,
 } from '../timer/utils/feedback';
 import { useTimerStorage } from '../timer/hooks/useTimerStorage';
+import { useTheme } from '../dashboard/theme/ThemeContext';
 import {
   ArrowLeftIcon,
-  MoonIcon,
-  SunIcon,
   VolumeOffIcon,
   VolumeOnIcon,
   ExpandIcon,
@@ -34,9 +33,8 @@ import { FullscreenLedDisplay } from '../timer/components/FullscreenLedDisplay';
 
 export default function StopwatchRoute() {
   const { hydrated, savedState, persistState } = useTimerStorage();
-  const insets = useSafeAreaInsets();
 
-  const [darkMode, setDarkMode] = useState(savedState.darkMode);
+  const { isDark: darkMode } = useTheme();
   const [muted, setMuted] = useState(savedState.muted);
   const [ledColor, setLedColor] = useState(savedState.ledColor);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -57,7 +55,6 @@ export default function StopwatchRoute() {
   useEffect(() => {
     if (!hydrated || hasLoadedRef.current) return;
     hasLoadedRef.current = true;
-    setDarkMode(savedState.darkMode);
     setMuted(savedState.muted);
     setLedColor(savedState.ledColor);
     setTargetPaceSec(savedState.targetPaceSec);
@@ -67,12 +64,11 @@ export default function StopwatchRoute() {
     if (!hasLoadedRef.current) return;
     persistState({
       ...savedState,
-      darkMode,
       muted,
       ledColor,
       targetPaceSec,
     });
-  }, [darkMode, muted, ledColor, targetPaceSec]);
+  }, [muted, ledColor, targetPaceSec]);
 
   const showToast = (msg: string) => setToastMsg(msg);
 
@@ -163,7 +159,7 @@ export default function StopwatchRoute() {
           {
             backgroundColor: theme.bgCard,
             borderBottomColor: theme.border,
-            paddingTop: Math.max(insets.top, 4),
+            paddingTop: 10,
             paddingBottom: 8,
           },
         ]}
@@ -193,16 +189,6 @@ export default function StopwatchRoute() {
               style={[styles.iconBtn, { backgroundColor: theme.bgTile, borderColor: theme.border }]}
             >
               {muted ? <VolumeOffIcon size={15} color={COLORS.rose} /> : <VolumeOnIcon size={15} color={theme.accentText} />}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => {
-                setDarkMode((d) => !d);
-                triggerHaptic('light');
-              }}
-              style={[styles.iconBtn, { backgroundColor: theme.bgTile, borderColor: theme.border }]}
-            >
-              {darkMode ? <SunIcon size={15} color="#FBBF24" /> : <MoonIcon size={15} color={theme.textSub} />}
             </TouchableOpacity>
 
             <TouchableOpacity
