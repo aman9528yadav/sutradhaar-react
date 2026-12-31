@@ -87,6 +87,7 @@ export const CalculatorScreen: React.FC<CalculatorScreenProps> = ({ onBack, isDa
     setTxRepeat,
     customCategories,
     customAccounts,
+    accountBalances,
     addingInlineType,
     inlineNewLabel,
     setAddingInlineType,
@@ -114,6 +115,8 @@ export const CalculatorScreen: React.FC<CalculatorScreenProps> = ({ onBack, isDa
     openBudgetWithAmount,
     stepBudgetAmount,
     handleSaveInlineCustomItem,
+    handleDeleteCategory,
+    handleDeleteAccount,
     handleAddTransaction,
   } = useCalculator();
 
@@ -268,6 +271,7 @@ export const CalculatorScreen: React.FC<CalculatorScreenProps> = ({ onBack, isDa
               txRepeat={txRepeat}
               customCategories={customCategories}
               customAccounts={customAccounts}
+              accountBalances={accountBalances}
               addingInlineType={addingInlineType}
               inlineNewLabel={inlineNewLabel}
               onClose={() => setBudgetModalOpen(false)}
@@ -283,6 +287,8 @@ export const CalculatorScreen: React.FC<CalculatorScreenProps> = ({ onBack, isDa
               onSetAddingInline={setAddingInlineType}
               onChangeInlineLabel={setInlineNewLabel}
               onSaveInlineItem={handleSaveInlineCustomItem}
+              onDeleteCategory={handleDeleteCategory}
+              onDeleteAccount={handleDeleteAccount}
               onSubmit={handleAddTransaction}
             />
           </View>

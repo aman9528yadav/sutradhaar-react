@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, Component } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Component } from 'react';
 import {
   View,
   Text,
@@ -9,11 +9,13 @@ import {
   StyleSheet,
   StatusBar,
   Animated,
+  BackHandler,
   Linking,
   Platform,
   KeyboardAvoidingView,
   Alert,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../dashboard/theme/ThemeContext';
@@ -479,6 +481,26 @@ function MembershipAppContent({ onBack }: { onBack?: () => void }) {
     setToast({ message, type });
   };
 
+  // Back hierarchy: open modal -> Plans tab -> caller (Dashboard).
+  const handleBack = useCallback(() => {
+    if (cancelModalOpen) { setCancelModalOpen(false); return true; }
+    if (codeModalOpen) { setCodeModalOpen(false); return true; }
+    if (trialConfirmOpen) { setTrialConfirmOpen(false); return true; }
+    if (invoiceModalOpen) { setInvoiceModalOpen(false); return true; }
+    if (paymentSheetOpen) { setPaymentSheetOpen(false); return true; }
+    if (compareOpen) { setCompareOpen(false); return true; }
+    if (activeTab === 'manage') { setActiveTab('plans'); return true; }
+    if (onBack) { onBack(); return true; }
+    return false;
+  }, [cancelModalOpen, codeModalOpen, trialConfirmOpen, invoiceModalOpen, paymentSheetOpen, compareOpen, activeTab, onBack]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', handleBack);
+      return () => subscription.remove();
+    }, [handleBack])
+  );
+
   // Derived helpers
   const activePlan = PLANS.find((p) => p.id === activePlanId) || PLANS[0];
   const isStarter = activePlan.id === 'starter';
@@ -758,7 +780,7 @@ function MembershipAppContent({ onBack }: { onBack?: () => void }) {
             {onBack && (
               <TouchableOpacity
                 accessibilityLabel="Back to dashboard"
-                onPress={onBack}
+                onPress={() => handleBack()}
                 hitSlop={8}
                 style={[
                   styles.themeBtn,

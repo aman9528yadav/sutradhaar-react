@@ -572,6 +572,7 @@ interface BudgetModalProps {
   txRepeat: string;
   customCategories: string[];
   customAccounts: string[];
+  accountBalances?: Record<string, number>;
   addingInlineType: 'category' | 'account' | null;
   inlineNewLabel: string;
   onClose: () => void;
@@ -587,6 +588,8 @@ interface BudgetModalProps {
   onSetAddingInline: (t: 'category' | 'account' | null) => void;
   onChangeInlineLabel: (v: string) => void;
   onSaveInlineItem: () => void;
+  onDeleteCategory?: (name: string) => void;
+  onDeleteAccount?: (name: string) => void;
   onSubmit: () => void;
 }
 
@@ -606,6 +609,7 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
   txRepeat,
   customCategories,
   customAccounts,
+  accountBalances,
   addingInlineType,
   inlineNewLabel,
   onClose,
@@ -621,6 +625,8 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
   onSetAddingInline,
   onChangeInlineLabel,
   onSaveInlineItem,
+  onDeleteCategory,
+  onDeleteAccount,
   onSubmit,
 }) => {
   const [openPicker, setOpenPicker] = useState<'category' | 'account' | 'repeat' | null>(null);
@@ -862,10 +868,12 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
               </View>
             </View>
 
-            {/* Category & Account Selectors */}
+            {/* Category & Account Selectors (open floating popover modal) */}
             <View style={styles.row2}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.label, { color: theme.textSecondary }]}>CATEGORY</Text>
+                <Text style={[styles.label, { color: theme.textSecondary }]}>
+                  {txType === 'income' ? 'INCOME CATEGORY' : 'EXPENSE CATEGORY'}
+                </Text>
                 <Pressable
                   onPress={() => {
                     onSetAddingInline(null);
@@ -902,109 +910,6 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
                 </Pressable>
               </View>
             </View>
-
-            {/* Inline Chip Menu for Open Picker */}
-            {openPicker === 'category' && (
-              <View
-                style={[
-                  styles.pickerMenu,
-                  { backgroundColor: theme.menuBg, borderColor: theme.menuBorder },
-                ]}
-              >
-                {customCategories.map((cat) => {
-                  const sel = txCategory === cat;
-                  return (
-                    <Pressable
-                      key={cat}
-                      onPress={() => {
-                        onChangeCategory(cat);
-                        setOpenPicker(null);
-                      }}
-                      style={[
-                        styles.pickerOption,
-                        sel && {
-                          backgroundColor: theme.menuItemActiveBg,
-                          borderColor: theme.menuItemActiveBorder,
-                          borderWidth: 1,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.pickerOptionText,
-                          { color: sel ? theme.menuItemActiveText : theme.menuItemIdleText },
-                        ]}
-                      >
-                        {cat}
-                      </Text>
-                      {sel && <Check size={14} color={theme.accentText} />}
-                    </Pressable>
-                  );
-                })}
-                <Pressable
-                  onPress={() => {
-                    setOpenPicker(null);
-                    onSetAddingInline('category');
-                    onChangeInlineLabel('');
-                  }}
-                  style={[styles.addNewRow, { borderTopColor: theme.pillBorder }]}
-                >
-                  <Plus size={14} color={theme.accentText} />
-                  <Text style={[styles.addNewText, { color: theme.accentText }]}>New Category</Text>
-                </Pressable>
-              </View>
-            )}
-
-            {openPicker === 'account' && (
-              <View
-                style={[
-                  styles.pickerMenu,
-                  { backgroundColor: theme.menuBg, borderColor: theme.menuBorder },
-                ]}
-              >
-                {customAccounts.map((acc) => {
-                  const sel = txAccount === acc;
-                  return (
-                    <Pressable
-                      key={acc}
-                      onPress={() => {
-                        onChangeAccount(acc);
-                        setOpenPicker(null);
-                      }}
-                      style={[
-                        styles.pickerOption,
-                        sel && {
-                          backgroundColor: theme.menuItemActiveBg,
-                          borderColor: theme.menuItemActiveBorder,
-                          borderWidth: 1,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.pickerOptionText,
-                          { color: sel ? theme.menuItemActiveText : theme.menuItemIdleText },
-                        ]}
-                      >
-                        {acc}
-                      </Text>
-                      {sel && <Check size={14} color={theme.accentText} />}
-                    </Pressable>
-                  );
-                })}
-                <Pressable
-                  onPress={() => {
-                    setOpenPicker(null);
-                    onSetAddingInline('account');
-                    onChangeInlineLabel('');
-                  }}
-                  style={[styles.addNewRow, { borderTopColor: theme.pillBorder }]}
-                >
-                  <Plus size={14} color={theme.accentText} />
-                  <Text style={[styles.addNewText, { color: theme.accentText }]}>New Account</Text>
-                </Pressable>
-              </View>
-            )}
 
             {addingInlineType && (
               <View
@@ -1169,6 +1074,163 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
               </Pressable>
             </View>
           </ScrollView>
+
+          {/* Floating Popover Modal for Category & Account (unclipped, native scroll) */}
+          <Modal
+            visible={openPicker === 'category' || openPicker === 'account'}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setOpenPicker(null)}
+          >
+            <Pressable
+              onPress={() => setOpenPicker(null)}
+              style={{
+                flex: 1,
+                backgroundColor: 'rgba(0,0,0,0.45)',
+                justifyContent: 'center',
+                paddingHorizontal: 24,
+              }}
+            >
+              <Pressable
+                onPress={(e) => e.stopPropagation()}
+                style={[
+                  styles.pickerMenu,
+                  {
+                    backgroundColor: theme.menuBg,
+                    borderColor: theme.menuBorder,
+                    maxHeight: '65%',
+                    padding: 10,
+                    elevation: 20,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 10 },
+                    shadowOpacity: 0.3,
+                    shadowRadius: 18,
+                  },
+                ]}
+              >
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingHorizontal: 6,
+                    paddingBottom: 8,
+                    borderBottomWidth: 1,
+                    borderBottomColor: theme.pillBorder,
+                    marginBottom: 4,
+                  }}
+                >
+                  <Text style={[styles.label, { color: theme.textSecondary, marginBottom: 0 }]}>
+                    {openPicker === 'category'
+                      ? txType === 'income'
+                        ? 'INCOME CATEGORIES'
+                        : 'EXPENSE CATEGORIES'
+                      : 'ACCOUNTS'}
+                  </Text>
+                  <Pressable onPress={() => setOpenPicker(null)} hitSlop={8}>
+                    <X size={16} color={theme.textSecondary} />
+                  </Pressable>
+                </View>
+
+                <ScrollView
+                  showsVerticalScrollIndicator={true}
+                  persistentScrollbar={true}
+                  keyboardShouldPersistTaps="handled"
+                  style={{ maxHeight: 360 }}
+                >
+                  {(openPicker === 'category' ? customCategories : customAccounts).map((item) => {
+                    const isCat = openPicker === 'category';
+                    const sel = isCat ? txCategory === item : txAccount === item;
+                    const canDelete = isCat
+                      ? Boolean(onDeleteCategory)
+                      : Boolean(onDeleteAccount && customAccounts.length > 1);
+                    return (
+                      <View
+                        key={item}
+                        style={[
+                          styles.pickerOption,
+                          sel && {
+                            backgroundColor: theme.menuItemActiveBg,
+                            borderColor: theme.menuItemActiveBorder,
+                            borderWidth: 1,
+                          },
+                        ]}
+                      >
+                        <Pressable
+                          onPress={() => {
+                            if (isCat) onChangeCategory(item);
+                            else onChangeAccount(item);
+                            setOpenPicker(null);
+                          }}
+                          style={{
+                            flex: 1,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 8,
+                            paddingVertical: 4,
+                          }}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              styles.pickerOptionText,
+                              { flexShrink: 1, color: sel ? theme.menuItemActiveText : theme.menuItemIdleText },
+                            ]}
+                          >
+                            {item}
+                          </Text>
+                          {!isCat && accountBalances && accountBalances[item] !== undefined && (
+                            <Text
+                              numberOfLines={1}
+                              style={{
+                                fontSize: 12,
+                                fontWeight: '600',
+                                marginLeft: 'auto',
+                                marginRight: 4,
+                                color: accountBalances[item] < 0 ? '#ef4444' : '#10b981',
+                              }}
+                            >
+                              {formatSignedCurrency(accountBalances[item], numberGrouping)}
+                            </Text>
+                          )}
+                          {sel && <Check size={14} color={theme.accentText} />}
+                        </Pressable>
+                        {canDelete && (
+                          <Pressable
+                            hitSlop={8}
+                            onPress={() => {
+                              if (isCat) onDeleteCategory?.(item);
+                              else onDeleteAccount?.(item);
+                            }}
+                            style={{ padding: 6 }}
+                          >
+                            <Trash2 size={15} color="#ef4444" />
+                          </Pressable>
+                        )}
+                      </View>
+                    );
+                  })}
+                </ScrollView>
+
+                <Pressable
+                  onPress={() => {
+                    const targetType = openPicker === 'category' ? 'category' : 'account';
+                    setOpenPicker(null);
+                    onSetAddingInline(targetType);
+                    onChangeInlineLabel('');
+                  }}
+                  style={[styles.addNewRow, { borderTopColor: theme.pillBorder, marginTop: 4 }]}
+                >
+                  <Plus size={14} color={theme.accentText} />
+                  <Text style={[styles.addNewText, { color: theme.accentText }]}>
+                    {openPicker === 'category'
+                      ? `New ${txType === 'income' ? 'Income' : 'Expense'} Category`
+                      : 'New Account'}
+                  </Text>
+                </Pressable>
+              </Pressable>
+            </Pressable>
+          </Modal>
 
         {/* DateTimePicker */}
         {showDatePicker && (

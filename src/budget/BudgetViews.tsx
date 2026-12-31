@@ -380,6 +380,7 @@ export function TransactionsView({ onOpenTxModal }: any) {
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [accountFilter, setAccountFilter] = useState('all');
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedTxDetail, setSelectedTxDetail] = useState<any>(null);
@@ -390,6 +391,7 @@ export function TransactionsView({ onOpenTxModal }: any) {
     return state.transactions
       .filter((tx: any) => {
         if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
+        if (accountFilter !== 'all' && tx.accountId !== accountFilter && tx.toAccountId !== accountFilter) return false;
         if (q) {
           const cat = state.categories.find((c: any) => c.id === tx.categoryId);
           const acc = state.accounts.find((a: any) => a.id === tx.accountId);
@@ -399,7 +401,7 @@ export function TransactionsView({ onOpenTxModal }: any) {
         return true;
       })
       .sort((a: any, b: any) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
-  }, [state.transactions, state.categories, state.accounts, search, typeFilter]);
+  }, [state.transactions, state.categories, state.accounts, search, typeFilter, accountFilter]);
 
   const cashflowTotals = useMemo(() => {
     let inflow = 0;
@@ -476,6 +478,45 @@ export function TransactionsView({ onOpenTxModal }: any) {
           </View>
           <Text style={{ fontSize: 11, color: theme.textMuted }}>{filteredTxns.length} items</Text>
         </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          <TouchableOpacity
+            onPress={() => setAccountFilter('all')}
+            style={{
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              borderRadius: 99,
+              borderWidth: 1,
+              borderColor: accountFilter === 'all' ? (theme.isDark ? '#10b981' : '#0f172a') : theme.border,
+              backgroundColor: accountFilter === 'all' ? (theme.isDark ? '#10b98122' : '#0f172a12') : theme.cardMuted,
+            }}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '700', color: accountFilter === 'all' ? (theme.isDark ? '#34d399' : '#0f172a') : theme.textSub }}>
+              All Accounts
+            </Text>
+          </TouchableOpacity>
+          {state.accounts.map((acc: any) => {
+            const active = accountFilter === acc.id;
+            return (
+              <TouchableOpacity
+                key={acc.id}
+                onPress={() => setAccountFilter(acc.id)}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 99,
+                  borderWidth: 1,
+                  borderColor: active ? (theme.isDark ? '#10b981' : '#0f172a') : theme.border,
+                  backgroundColor: active ? (theme.isDark ? '#10b98122' : '#0f172a12') : theme.cardMuted,
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '700', color: active ? (theme.isDark ? '#34d399' : '#0f172a') : theme.textSub }}>
+                  {acc.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
 
       {selectedIds.length > 0 && (

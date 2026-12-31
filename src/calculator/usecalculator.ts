@@ -27,6 +27,17 @@ import {
 } from './themeAndMath';
 import { useHistoryStore } from '../history/HistoryStore';
 import type { HistoryItem as SharedHistoryItem } from '../history/types';
+import {
+  SyncedBudgetAccount,
+  SyncedBudgetCategory,
+  addBudgetAccountFromCalc,
+  addBudgetCategoryFromCalc,
+  addBudgetTransactionFromCalc,
+  deleteBudgetAccountFromCalc,
+  deleteBudgetCategoryFromCalc,
+  loadBudgetState,
+  subscribeBudgetSync,
+} from '../budget/budgetSync';
 
 interface SavedPrefs {
   isDarkTheme?: boolean;
@@ -96,13 +107,17 @@ export function useCalculator() {
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
   const [budgetTransactions, setBudgetTransactions] = useState<BudgetTransaction[]>([]);
 
+  // Synced Budget Tracker Categories & Accounts
+  const [budgetCategories, setBudgetCategories] = useState<SyncedBudgetCategory[]>([]);
+  const [budgetAccounts, setBudgetAccounts] = useState<SyncedBudgetAccount[]>([]);
+
   // Add to Budget Modal Form
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
   const [txType, setTxType] = useState<'expense' | 'income'>('expense');
   const [txAmount, setTxAmount] = useState('0.00');
   const [txDescription, setTxDescription] = useState('');
   const [txCategory, setTxCategory] = useState('Shopping');
-  const [txAccount, setTxAccount] = useState('UPI');
+  const [txAccount, setTxAccount] = useState('Primary Bank Account');
   const [txDate, setTxDate] = useState(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -140,6 +155,62 @@ export function useCalculator() {
       setHydrated(true);
     })();
   }, []);
+
+  // Load & subscribe to Budget Tracker real-time sync
+  const refreshBudgetMeta = useCallback(async () => {
+    const bState = await loadBudgetState();
+    const cats: SyncedBudgetCategory[] = Array.isArray(bState.categories) ? bState.categories : [];
+    const accs: SyncedBudgetAccount[] = Array.isArray(bState.accounts) ? bState.accounts : [];
+    setBudgetCategories(cats);
+    setBudgetAccounts(accs);
+    setCustomCategories(cats.length > 0 ? cats.map((c) => c.name) : DEFAULT_CATEGORIES);
+    setCustomAccounts(accs.length > 0 ? accs.map((a) => a.name) : DEFAULT_ACCOUNTS);
+  }, []);
+
+  useEffect(() => {
+    refreshBudgetMeta();
+    return subscribeBudgetSync(() => {
+      refreshBudgetMeta();
+    });
+  }, [refreshBudgetMeta]);
+
+  const accountBalances = useMemo(() => {
+    const map: Record<string, number> = {};
+    budgetAccounts.forEach((a) => {
+      map[a.name] = Number(a.balance) || 0;
+    });
+    return map;
+  }, [budgetAccounts]);
+
+  // Filter categories strictly by active txType (expense vs income)
+  const visibleBudgetCategories = useMemo(() => {
+    const matching = budgetCategories.filter((c) => c.type === txType);
+    return matching.length > 0 ? matching : budgetCategories;
+  }, [budgetCategories, txType]);
+
+  const visibleCategoryNames = useMemo(
+    () =>
+      visibleBudgetCategories.length > 0
+        ? visibleBudgetCategories.map((c) => c.name)
+        : customCategories,
+    [visibleBudgetCategories, customCategories]
+  );
+
+  // Auto-select first matching category when toggling Expense / Income or after sync delete
+  useEffect(() => {
+    if (visibleCategoryNames.length === 0) return;
+    if (!visibleCategoryNames.includes(txCategory)) {
+      setTxCategory(visibleCategoryNames[0]);
+    }
+  }, [visibleCategoryNames, txCategory]);
+
+  // Auto-select first account if current account was deleted in Budget Tracker
+  useEffect(() => {
+    if (customAccounts.length === 0) return;
+    if (!customAccounts.includes(txAccount)) {
+      setTxAccount(customAccounts[0]);
+    }
+  }, [customAccounts, txAccount]);
 
   // Persist changes
   useEffect(() => {
@@ -926,24 +997,52 @@ export function useCalculator() {
     [triggerKeyFeedback, txAmount]
   );
 
-  const handleSaveInlineCustomItem = useCallback(() => {
+  const handleSaveInlineCustomItem = useCallback(async () => {
     const cleaned = inlineNewLabel.trim();
     if (!cleaned) {
       setAddingInlineType(null);
       return;
     }
     if (addingInlineType === 'category') {
-      if (!customCategories.includes(cleaned)) setCustomCategories((prev) => [...prev, cleaned]);
-      setTxCategory(cleaned);
-      showToast(`Added category "${cleaned}"`);
+      const created = await addBudgetCategoryFromCalc({ name: cleaned, type: txType });
+      setTxCategory(created.name);
+      showToast(`Added ${txType} category "${created.name}"`);
     } else if (addingInlineType === 'account') {
-      if (!customAccounts.includes(cleaned)) setCustomAccounts((prev) => [...prev, cleaned]);
-      setTxAccount(cleaned);
-      showToast(`Added account "${cleaned}"`);
+      const created = await addBudgetAccountFromCalc({ name: cleaned });
+      setTxAccount(created.name);
+      showToast(`Added account "${created.name}"`);
     }
     setInlineNewLabel('');
     setAddingInlineType(null);
-  }, [inlineNewLabel, addingInlineType, customCategories, customAccounts, showToast]);
+  }, [inlineNewLabel, addingInlineType, txType, showToast]);
+
+  const handleDeleteCategory = useCallback(
+    async (categoryName: string) => {
+      const target =
+        budgetCategories.find((c) => c.type === txType && c.name === categoryName) ||
+        budgetCategories.find((c) => c.name === categoryName);
+      if (!target) return;
+      await deleteBudgetCategoryFromCalc(target.id);
+      showToast(`Deleted category "${target.name}"`);
+    },
+    [budgetCategories, txType, showToast]
+  );
+
+  const handleDeleteAccount = useCallback(
+    async (accountName: string) => {
+      if (budgetAccounts.length <= 1) {
+        showToast('At least one account is required');
+        return;
+      }
+      const target = budgetAccounts.find((a) => a.name === accountName);
+      if (!target) return;
+      const deleted = await deleteBudgetAccountFromCalc(target.id);
+      if (deleted) {
+        showToast(`Deleted account "${target.name}"`);
+      }
+    },
+    [budgetAccounts, showToast]
+  );
 
   const handleAddTransaction = useCallback(() => {
     triggerKeyFeedback('primary');
@@ -952,11 +1051,22 @@ export function useCalculator() {
       showToast('Enter an amount greater than 0');
       return;
     }
+    const roundedAmount = Math.round((numericVal + Number.EPSILON) * 100) / 100;
+    const matchedCat =
+      budgetCategories.find((c) => c.type === txType && c.name === txCategory) ||
+      budgetCategories.find((c) => c.name === txCategory) ||
+      budgetCategories[0];
+    const matchedAcc =
+      budgetAccounts.find((a) => a.name === txAccount) || budgetAccounts[0];
+
+    const notesBase = txDescription.trim() || txCategory;
+    const notesWithTag = txTag.trim() ? `${notesBase} #${txTag.trim()}` : notesBase;
+
     const newEntry: BudgetTransaction = {
       id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       type: txType,
-      amount: Math.round((numericVal + Number.EPSILON) * 100) / 100,
-      description: txDescription.trim() || txCategory,
+      amount: roundedAmount,
+      description: notesBase,
       category: txCategory,
       account: txAccount,
       date: txDate,
@@ -967,6 +1077,20 @@ export function useCalculator() {
     const nextTransactions = recomputeRunningBalances([newEntry, ...budgetTransactions]);
     const nextBalance = nextTransactions.length > 0 ? nextTransactions[0].balanceAfter : 0;
     setBudgetTransactions(nextTransactions);
+
+    // Also save directly into Budget Tracker storage and notify listeners
+    if (matchedCat && matchedAcc) {
+      addBudgetTransactionFromCalc({
+        type: txType,
+        amount: roundedAmount,
+        categoryId: matchedCat.id,
+        accountId: matchedAcc.id,
+        date: txDate,
+        notes: notesWithTag,
+        paymentMethod: matchedAcc.type === 'Cash' ? 'Cash' : 'UPI',
+      }).catch(() => {});
+    }
+
     setBudgetModalOpen(false);
     showToast(
       `Logged ${txType === 'expense' ? 'Expense' : 'Income'} ₹${numericVal.toFixed(
@@ -985,6 +1109,8 @@ export function useCalculator() {
     txRepeat,
     txTag,
     budgetTransactions,
+    budgetCategories,
+    budgetAccounts,
     numberGrouping,
   ]);
 
@@ -1006,8 +1132,9 @@ export function useCalculator() {
     setNumberGrouping,
     decimalPrecision,
     setDecimalPrecision,
-    customCategories,
+    customCategories: visibleCategoryNames,
     customAccounts,
+    accountBalances,
     statusBanner,
     undoPayload,
     handleUndoAction,
@@ -1087,6 +1214,8 @@ export function useCalculator() {
     handleProgrammerNot,
     placeCursor,
     handleInsertHistoryResult,
+    handleDeleteCategory,
+    handleDeleteAccount,
     stepBudgetAmount,
     handleSaveInlineCustomItem,
     handleAddTransaction,

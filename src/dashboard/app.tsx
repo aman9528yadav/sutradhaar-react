@@ -1,5 +1,6 @@
-import React, { useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
+  BackHandler,
   Pressable,
   ScrollView,
   ScrollViewInstance,
@@ -9,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useFonts,
@@ -57,6 +59,22 @@ const DashboardShell: React.FC = () => {
 
   const scrollRef = useRef<ScrollViewInstance | null>(null);
   const sectionOffsets = useRef<Partial<Record<WidgetId, number>>>({});
+
+  // Android hardware back on the Tools tab: go to Dashboard (home tab) instead of exiting.
+  // Settings tab handles its own back hierarchy in SettingsApp and returns false here.
+  const { activeTab, setActiveTab } = store;
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (activeTab === 'tools') {
+          setActiveTab('home');
+          return true;
+        }
+        return false;
+      });
+      return () => subscription.remove();
+    }, [activeTab, setActiveTab])
+  );
 
   const jumpToWidget = (id: WidgetId) => {
     const y = sectionOffsets.current[id];
@@ -229,7 +247,7 @@ const DashboardShell: React.FC = () => {
           <View style={styles.sectionGap} />
         )}
 
-        {store.activeTab === 'settings' && <SettingsApp />}
+        {store.activeTab === 'settings' && <SettingsApp onBack={() => store.setActiveTab('home')} />}
       </ScrollView>
 
       <BottomDock store={store} bottomInset={insets.bottom} />

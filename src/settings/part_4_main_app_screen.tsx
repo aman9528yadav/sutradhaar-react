@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
+  BackHandler,
   SafeAreaView,
   ScrollView,
   View,
@@ -9,11 +10,11 @@ import {
   StatusBar,
   StyleSheet
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ArrowLeft,
-  Sun,
-  Moon,
+  Settings,
   Search,
   X,
   CheckCircle2
@@ -36,7 +37,7 @@ import {
 import { SubPageContent } from './part_3_inner_sub_pages';
 import { useTheme } from '../dashboard/theme/ThemeContext';
 
-export default function App() {
+export default function App({ onBack }: { onBack?: () => void }) {
   const { isDark } = useTheme();
   const [settings, setSettings] = useState<SettingsState>(() => ({
     ...INITIAL_SETTINGS,
@@ -315,6 +316,30 @@ export default function App() {
   const activeCategoryMeta = SETTINGS_CATEGORIES.find((c) => c.id === selectedCategory);
   const ActiveIcon = activeCategoryMeta?.icon;
 
+  // Android hardware back: sub-page -> main Settings -> Dashboard.
+  // Settings is internal state on the root route, so without this back exits the app.
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (confirmResetModal) {
+          setConfirmResetModal(false);
+          return true;
+        }
+        if (selectedCategory) {
+          setSelectedCategory(null);
+          setConfirmResetModal(false);
+          return true;
+        }
+        if (onBack) {
+          onBack();
+          return true;
+        }
+        return false;
+      });
+      return () => subscription.remove();
+    }, [confirmResetModal, selectedCategory, onBack])
+  );
+
   // Block render until hydration completes to prevent theme flash/jerk
   if (!hydrated) return null;
 
@@ -353,23 +378,25 @@ export default function App() {
               {activeCategoryMeta.title}
             </Text>
 
-            <TouchableOpacity
-              activeOpacity={0.78}
-              onPress={toggleColorMode}
+            <View
               style={[
-                styles.iconCircleBtn,
+                styles.headerIconWrap,
                 {
-                  backgroundColor: theme.isDark ? '#0F172A' : '#FFFFFF',
-                  borderColor: theme.subtleBorder
+                  backgroundColor: theme.isDark
+                    ? activeCategoryMeta.tileBgDark
+                    : activeCategoryMeta.tileBgLight
                 }
               ]}
             >
-              {theme.isDark ? (
-                <Sun size={16} color="#FCD34D" />
-              ) : (
-                <Moon size={16} color="#334155" />
-              )}
-            </TouchableOpacity>
+              {ActiveIcon ? (
+                <ActiveIcon
+                  size={18}
+                  color={
+                    theme.isDark ? activeCategoryMeta.iconDark : activeCategoryMeta.iconLight
+                  }
+                />
+              ) : null}
+            </View>
           </>
         ) : (
           <>
@@ -383,31 +410,9 @@ export default function App() {
               </View>
             </View>
 
-            <TouchableOpacity
-              activeOpacity={0.78}
-              onPress={toggleColorMode}
-              style={[
-                styles.themePillBtn,
-                {
-                  backgroundColor: theme.isDark ? '#0F172A' : theme.accentSoft,
-                  borderColor: theme.isDark ? '#334155' : 'transparent'
-                }
-              ]}
-            >
-              {theme.isDark ? (
-                <Sun size={14} color="#FCD34D" />
-              ) : (
-                <Moon size={14} color={theme.accentText} />
-              )}
-              <Text
-                style={[
-                  styles.themePillText,
-                  { color: theme.isDark ? '#FCD34D' : theme.accentText }
-                ]}
-              >
-                {theme.isDark ? 'Dark Mode' : 'Light Mode'}
-              </Text>
-            </TouchableOpacity>
+            <View style={[styles.headerIconWrap, { backgroundColor: theme.accentSoft }]}>
+              <Settings size={18} color={theme.accentText} />
+            </View>
           </>
         )}
       </View>
@@ -422,18 +427,6 @@ export default function App() {
       >
         {!activeCategoryMeta ? (
           <>
-            <View style={styles.heroRow}>
-              <View>
-                <Text style={[styles.heroTitle, { color: theme.heading }]}>Settings</Text>
-                <Text style={[styles.heroSub, { color: theme.subtext }]}>
-                  Configure your Sutradhaar workspace
-                </Text>
-              </View>
-              <View style={[styles.heroEmblem, { backgroundColor: theme.accentSoft }]}>
-                <SutradhaarEmblem size={22} color={theme.accentText} />
-              </View>
-            </View>
-
             <View
               style={[
                 styles.searchWrap,
@@ -480,37 +473,6 @@ export default function App() {
           </>
         ) : (
           <>
-            <View style={styles.heroRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.subHeroTitle, { color: theme.heading }]}>
-                  {activeCategoryMeta.title}
-                </Text>
-                <Text style={[styles.heroSub, { color: theme.subtext }]}>
-                  {activeCategoryMeta.subtitle}
-                </Text>
-              </View>
-              <View
-                style={[
-                  styles.heroEmblem,
-                  {
-                    borderRadius: 14,
-                    backgroundColor: theme.isDark
-                      ? activeCategoryMeta.tileBgDark
-                      : activeCategoryMeta.tileBgLight
-                  }
-                ]}
-              >
-                {ActiveIcon ? (
-                  <ActiveIcon
-                    size={22}
-                    color={
-                      theme.isDark ? activeCategoryMeta.iconDark : activeCategoryMeta.iconLight
-                    }
-                  />
-                ) : null}
-              </View>
-            </View>
-
             <SubPageContent
               categoryId={selectedCategory!}
               settings={settings}
@@ -593,16 +555,6 @@ const styles = StyleSheet.create({
   },
   brandName: { fontSize: 15, fontWeight: '700' },
   brandSub: { fontSize: 11, fontWeight: '500' },
-  themePillBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1
-  },
-  themePillText: { fontSize: 11.5, fontWeight: '600' },
   backBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -614,32 +566,14 @@ const styles = StyleSheet.create({
   },
   backBtnText: { fontSize: 12.5, fontWeight: '600' },
   headerTitle: { flex: 1, textAlign: 'center', fontSize: 15, fontWeight: '700' },
-  iconCircleBtn: {
+  headerIconWrap: {
     width: 34,
     height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center'
   },
   scrollContent: { paddingVertical: 16, paddingBottom: 44, paddingHorizontal: 0 },
-  heroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    marginBottom: 4
-  },
-  heroTitle: { fontSize: 26, fontWeight: '700', letterSpacing: -0.4 },
-  subHeroTitle: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
-  heroSub: { fontSize: 13, marginTop: 2 },
-  heroEmblem: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
   searchWrap: {
     flexDirection: 'row',
     alignItems: 'center',

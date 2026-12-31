@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useContext, createContext, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useContext, createContext, useRef, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -34,6 +34,7 @@ import {
 import { AppContext, lightTheme, darkTheme, styles, useApp, ToastContainer, BottomSheet, ConfirmModal, IncomeExpenseChart, CategoryDonutChart, CategoryIcon, TransactionModal } from './BudgetUI';
 import { DashboardView, TransactionsView, BudgetView, AnalyticsView } from './BudgetViews';
 import { STORAGE_KEY, CURRENCIES, PAYMENT_METHODS, createEmptyState, getRelativeDateStr, formatMoney, formatDateDisplay, getIndianFinancialYearRange } from './budgetData';
+import { applyBudgetTxEffect, notifyBudgetSync, subscribeBudgetSync } from './budgetSync';
 
 // ============================================================================
 // 10. TOOLS HUB & MODULES
@@ -783,7 +784,9 @@ export function BudgetScreen({ onBack, isDarkTheme }: BudgetScreenProps = {}) {
     isDarkTheme !== undefined ? (isDarkTheme ? 'dark' : 'light') : state.settings.theme;
   const theme = effectiveThemeMode === 'dark' ? darkTheme : lightTheme;
 
-  useEffect(() => {
+  const isSelfSavingRef = useRef(false);
+
+  const reloadFromStorage = useCallback(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((saved) => {
       if (saved) {
         try {
@@ -796,8 +799,24 @@ export function BudgetScreen({ onBack, isDarkTheme }: BudgetScreenProps = {}) {
   }, []);
 
   useEffect(() => {
+    reloadFromStorage();
+    return subscribeBudgetSync(() => {
+      if (isSelfSavingRef.current) return;
+      reloadFromStorage();
+    });
+  }, [reloadFromStorage]);
+
+  useEffect(() => {
     if (!loaded) return;
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
+    isSelfSavingRef.current = true;
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+      .then(() => {
+        notifyBudgetSync();
+      })
+      .catch(() => {})
+      .finally(() => {
+        isSelfSavingRef.current = false;
+      });
   }, [state, loaded]);
 
   const scrollRef = useRef<any>(null);
@@ -812,18 +831,7 @@ export function BudgetScreen({ onBack, isDarkTheme }: BudgetScreenProps = {}) {
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3000);
   };
 
-  const applyTxEffect = (accounts: any[], tx: any, multiplier = 1) => {
-    const amt = (Number(tx.amount) || 0) * multiplier;
-    return accounts.map((acc) => {
-      if (tx.type === 'income' && acc.id === tx.accountId) return { ...acc, balance: acc.balance + amt };
-      if (tx.type === 'expense' && acc.id === tx.accountId) return { ...acc, balance: acc.balance - amt };
-      if (tx.type === 'transfer') {
-        if (acc.id === tx.accountId) return { ...acc, balance: acc.balance - amt };
-        if (acc.id === tx.toAccountId) return { ...acc, balance: acc.balance + amt };
-      }
-      return acc;
-    });
-  };
+  const applyTxEffect = applyBudgetTxEffect;
 
   const saveTransaction = (txData: any) => {
     setState((prev: any) => {

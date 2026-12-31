@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,10 +9,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  BackHandler,
   Modal,
   Pressable,
   StatusBar,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Rect, Path } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -171,7 +173,7 @@ const FloatingInput = ({
   );
 };
 
-export default function AuthScreen({ onAuthenticated }) {
+export default function AuthScreen({ onAuthenticated, onBack }) {
   const { isDark, setIsDark } = useTheme();
 
   // Views: 'signin' | 'signup' | 'forgot' | '2fa' | 'onboarding' | 'welcome_back'
@@ -285,6 +287,31 @@ export default function AuthScreen({ onAuthenticated }) {
     setOtpCode(['', '', '', '', '', '']);
     setOtpSent(false);
   };
+
+  // Back hierarchy: legal modal -> Sign In (main auth page) -> caller (Dashboard).
+  const handleBack = useCallback(() => {
+    if (legalModal) { setLegalModal(null); return true; }
+    if (mode !== 'signin' && mode !== 'welcome_back') {
+      setMode('signin');
+      setBannerError('');
+      setBannerSuccess('');
+      setConfirmPassword('');
+      setShowPassword(false);
+      setShowConfirmPassword(false);
+      setOtpCode(['', '', '', '', '', '']);
+      setOtpSent(false);
+      return true;
+    }
+    if (onBack) { onBack(); return true; }
+    return false;
+  }, [legalModal, mode, onBack]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', handleBack);
+      return () => subscription.remove();
+    }, [handleBack])
+  );
 
   const handleOtpChange = (val, index) => {
     const clean = val.replace(/[^0-9]/g, '');
