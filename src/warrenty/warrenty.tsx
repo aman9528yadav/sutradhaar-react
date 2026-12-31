@@ -6,7 +6,6 @@ import {
   Animated,
   Share,
   StatusBar,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../dashboard/theme/ThemeContext';
@@ -42,15 +41,96 @@ import {
 } from './warrantyComponents';
 
 // ============================================================================
+// Types
+// ============================================================================
+
+export type WarrantyCategory =
+  | 'Electronics'
+  | 'Appliances'
+  | 'Home & Living'
+  | 'Automotive'
+  | 'Tools';
+
+export type WarrantyStatus = 'Active' | 'Expiring Soon' | 'Expired';
+
+export type CoverageType = 'Standard Manufacturer' | 'Extended / AMC';
+
+export interface ClaimEntry {
+  id: string;
+  date: string;
+  ticketId: string;
+  status: string;
+  note: string;
+}
+
+export interface WarrantyItem {
+  id: string;
+  name: string;
+  brand: string;
+  serialNumber?: string;
+  modelNumber?: string;
+  category: WarrantyCategory;
+  purchaseDate: string;
+  durationMonths: number;
+  expirationDate: string;
+  coverageType: CoverageType;
+  price: string | number;
+  isClaimed: boolean;
+  claims: ClaimEntry[];
+  returnWindowDays?: number;
+}
+
+export interface WarrantyPrefs {
+  reminderCadenceDays: number;
+}
+
+export type WarrantyUiState = {
+  activeTab: 'home' | 'vault' | 'alerts';
+  selectedWarrantyId: string | null;
+  isFormOpen: boolean;
+  editingWarranty: WarrantyItem | null;
+  claimSheetWarrantyId: string | null;
+  searchQuery: string;
+  selectedCategory: 'All' | WarrantyCategory;
+  selectedStatus: 'All' | WarrantyStatus | 'Claimed';
+  toastMessage: string | null;
+  copiedSerialId: string | null;
+};
+
+export type WarrantyEvent =
+  | { type: 'NAVIGATE_TAB'; tab: 'home' | 'vault' | 'alerts' }
+  | { type: 'OPEN_DETAIL'; id: string }
+  | { type: 'CLOSE_DETAIL' }
+  | { type: 'OPEN_ADD_FORM' }
+  | { type: 'OPEN_EDIT_FORM'; item: WarrantyItem }
+  | { type: 'CLOSE_FORM' }
+  | { type: 'SAVE_WARRANTY'; payload: Omit<WarrantyItem, 'id' | 'expirationDate' | 'claims'> & { purchaseDate: string; durationMonths: number } }
+  | { type: 'DELETE_WARRANTY'; id: string }
+  | { type: 'TOGGLE_CLAIMED'; id: string }
+  | { type: 'TOGGLE_COVERAGE_TYPE'; id: string }
+  | { type: 'ADD_CLAIM_ENTRY'; warrantyId: string; entry: Partial<ClaimEntry> }
+  | { type: 'DELETE_CLAIM_ENTRY'; warrantyId: string; claimId: string }
+  | { type: 'OPEN_CLAIM_SHEET'; id: string }
+  | { type: 'CLOSE_CLAIM_SHEET' }
+  | { type: 'SET_SEARCH'; query: string }
+  | { type: 'SET_CATEGORY'; category: 'All' | WarrantyCategory }
+  | { type: 'SET_STATUS'; status: 'All' | WarrantyStatus | 'Claimed' }
+  | { type: 'RESET_FILTERS' }
+  | { type: 'SET_CADENCE'; days: number }
+  | { type: 'COPY_SERIAL'; serial: string; id: string }
+  | { type: 'SHARE_WARRANTY'; item: WarrantyItem };
+
+// ============================================================================
 // Main App
 // ============================================================================
+
 function WarrantyVaultApp() {
   const { isDark: darkMode } = useTheme();
-  const [warranties, setWarranties] = useState([]);
-  const [prefs, setPrefs] = useState({ reminderCadenceDays: 30 });
+  const [warranties, setWarranties] = useState<WarrantyItem[]>([]);
+  const [prefs, setPrefs] = useState<WarrantyPrefs>({ reminderCadenceDays: 30 });
   const [hydrated, setHydrated] = useState(false);
 
-  const [uiState, setUiState] = useState({
+  const [uiState, setUiState] = useState<WarrantyUiState>({
     activeTab: 'home',
     selectedWarrantyId: null,
     isFormOpen: false,
@@ -116,10 +196,10 @@ function WarrantyVaultApp() {
     return () => clearTimeout(t);
   }, [uiState.toastMessage, toastAnim]);
 
-  const showToast = (msg) => setUiState((p) => ({ ...p, toastMessage: msg }));
+  const showToast = (msg: string) => setUiState((p) => ({ ...p, toastMessage: msg }));
 
   // Unidirectional event dispatcher
-  const onEvent = async (event) => {
+  const onEvent = async (event: WarrantyEvent) => {
     switch (event.type) {
       case 'NAVIGATE_TAB':
         setUiState((p) => ({ ...p, activeTab: event.tab }));
@@ -150,9 +230,10 @@ function WarrantyVaultApp() {
           event.payload.durationMonths
         );
         if (uiState.editingWarranty) {
+          const editingId = uiState.editingWarranty.id;
           setWarranties((prev) =>
             prev.map((item) =>
-              item.id === uiState.editingWarranty.id
+              item.id === editingId
                 ? { ...item, ...event.payload, expirationDate: exp }
                 : item
             )
@@ -207,7 +288,7 @@ function WarrantyVaultApp() {
         showToast('Coverage plan switched');
         break;
       case 'ADD_CLAIM_ENTRY': {
-        const entry = {
+        const entry: ClaimEntry = {
           id: `clm-${Date.now()}`,
           date: event.entry.date || getTodayStr(),
           ticketId:
@@ -528,7 +609,9 @@ function WarrantyVaultApp() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary onError={(error: Error, errorInfo: React.ErrorInfo) => {
+      console.error('[Warranty ErrorBoundary]', error, errorInfo);
+    }}>
       <WarrantyVaultApp />
     </ErrorBoundary>
   );

@@ -37,6 +37,17 @@ import { FONTS, RADII, TOOL_GRADIENTS, monoText } from '../theme/tokens';
 import { BentoCard, LimeButton3D, MiniRing, SquircleIcon } from '../theme/surfaces';
 import { AppStore } from '../logic/useAppStore';
 import { ALL_TOOLS } from '../logic/toolsData';
+import { formatMoney } from '../../budget/budgetData';
+
+function formatINRCompact(value: number): string {
+  const num = Number(value) || 0;
+  const abs = Math.abs(num);
+  const sign = num < 0 ? '-' : '';
+  if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(1)}Cr`;
+  if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(1)}L`;
+  if (abs >= 1000) return `${sign}₹${(abs / 1000).toFixed(1)}K`;
+  return `${sign}₹${Math.round(abs).toLocaleString('en-IN')}`;
+}
 
 export const WidgetCustomizer: React.FC<{ store: AppStore }> = ({ store }) => {
   const { theme } = useTheme();
@@ -248,8 +259,21 @@ export const FinanceBentoWidget: React.FC<{ store: AppStore }> = ({ store }) => 
             <ArrowUpRight size={16} color={theme.textMuted} />
           </View>
           <Text style={[styles.cardSub, { color: theme.textMuted, marginTop: 8 }]}>Budget Tracker</Text>
-          <Text style={monoText({ fontSize: 18, fontFamily: FONTS.monoExtraBold, color: theme.limeText })}>₹0</Text>
-          {!compact && <Text style={monoText({ fontSize: 10, color: theme.textMuted })}>₹0 Spent • Tap to open</Text>}
+          <Text
+            numberOfLines={1}
+            style={monoText({
+              fontSize: 18,
+              fontFamily: FONTS.monoExtraBold,
+              color: store.budgetSummary.balance < 0 ? theme.roseText : theme.limeText,
+            })}
+          >
+            {formatMoney(store.budgetSummary.balance, store.budgetSummary.currency, true)}
+          </Text>
+          {!compact && (
+            <Text numberOfLines={1} style={monoText({ fontSize: 10, color: theme.textMuted })}>
+              {formatMoney(store.budgetSummary.spent, store.budgetSummary.currency, true)} Spent • Tap to open
+            </Text>
+          )}
         </BentoCard>
 
         <BentoCard onPress={() => store.launchToolById('khata')} radius={RADII.cardSm} style={{ flex: 1 }} contentStyle={{ padding: compact ? 10 : 14 }}>
@@ -261,10 +285,20 @@ export const FinanceBentoWidget: React.FC<{ store: AppStore }> = ({ store }) => 
           </View>
           <Text style={[styles.cardSub, { color: theme.textMuted, marginTop: 8 }]}>Khata Ledger</Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text style={monoText({ fontSize: 14, fontFamily: FONTS.monoExtraBold, color: theme.emeraldText })}>+₹0</Text>
-            <Text style={monoText({ fontSize: 12, color: theme.roseText })}>-₹0</Text>
+            <Text numberOfLines={1} style={monoText({ fontSize: 14, fontFamily: FONTS.monoExtraBold, color: theme.emeraldText })}>
+              +{formatINRCompact(store.khataSummary.toReceive)}
+            </Text>
+            <Text numberOfLines={1} style={monoText({ fontSize: 12, color: theme.roseText })}>
+              -{formatINRCompact(store.khataSummary.toPay)}
+            </Text>
           </View>
-          {!compact && <Text style={monoText({ fontSize: 10, color: theme.textMuted })}>Get / Give • Tap to open</Text>}
+          {!compact && (
+            <Text numberOfLines={1} style={monoText({ fontSize: 10, color: theme.textMuted })}>
+              {store.khataSummary.overdueCount > 0
+                ? `${store.khataSummary.overdueCount} overdue • Tap to open`
+                : 'To receive / To pay • Tap to open'}
+            </Text>
+          )}
         </BentoCard>
       </View>
 
@@ -295,62 +329,146 @@ export const FinanceBentoWidget: React.FC<{ store: AppStore }> = ({ store }) => 
 
 export const FocusRadarWidget: React.FC<{ store: AppStore }> = ({ store }) => {
   const { theme } = useTheme();
+  const [habitRailWidth, setHabitRailWidth] = React.useState(0);
+  const habitTileWidth = habitRailWidth > 0 ? (habitRailWidth - 6) / 2 : 90;
   return (
     <View style={styles.rowGap10}>
-      <BentoCard style={{ flex: 7 }} contentStyle={{ padding: 14, justifyContent: 'space-between', gap: 10 }}>
+      <BentoCard style={{ flex: 7 }} contentStyle={{ padding: 14, flex: 1, gap: 10 }}>
         <View>
           <View style={[styles.rowBetween, { marginBottom: 8 }]}>
-            <Text style={[styles.cardHeading, { color: theme.text }]}>Daily Focus</Text>
-            <Text style={monoText({ fontSize: 10, color: theme.limeText })}>{store.completedHabitsCount}/4</Text>
+            <Pressable
+              onPress={() => store.launchToolById('habit', 'Opened Habit Hub')}
+              style={styles.rowCenterGap}
+            >
+              <Text style={[styles.cardHeading, { color: theme.text }]}>Daily Focus</Text>
+              <ChevronRight size={13} color={theme.textMuted} />
+            </Pressable>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={monoText({ fontSize: 10, color: theme.limeText })}>
+                {store.completedHabitsCount}/{store.habits.length}
+              </Text>
+              {store.habits.length > 2 && (
+                <Text style={monoText({ fontSize: 8, color: theme.textMuted })}>SWIPE ›</Text>
+              )}
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {store.habits.map((h) => (
-              <Pressable
-                key={h.id}
-                onPress={() => store.toggleHabit(h.id)}
-                style={[styles.habitTile, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}
-              >
-                <MiniRing done={h.done} color={h.color} emoji={h.emoji} />
-                <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: theme.text, marginTop: 4 }}>
-                  {h.label}
-                </Text>
-                <Text style={monoText({ fontSize: 8.5, color: theme.textMuted })}>{h.meta}</Text>
-              </Pressable>
-            ))}
-          </View>
+          {store.habits.length === 0 ? (
+            <Pressable
+              onPress={() => store.launchToolById('habit', 'Opened Habit Hub')}
+              style={[styles.habitEmpty, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}
+            >
+              <Text style={{ fontFamily: FONTS.sansBold, fontSize: 10, color: theme.textMuted }}>
+                No habits scheduled today
+              </Text>
+              <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: theme.limeText, marginTop: 2 }}>
+                Open Habit Hub ›
+              </Text>
+            </Pressable>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              onLayout={(e) => setHabitRailWidth(e.nativeEvent.layout.width)}
+              contentContainerStyle={{ gap: 6, paddingRight: 2 }}
+            >
+              {store.habits.map((h) => (
+                <Pressable
+                  key={h.id}
+                  onPress={() => store.toggleHabit(h.id)}
+                  style={[
+                    styles.habitTile,
+                    {
+                      width: habitTileWidth,
+                      backgroundColor: theme.surfaceSubtle,
+                      borderColor: theme.border,
+                    },
+                  ]}
+                >
+                  <MiniRing done={h.done} color={h.color} emoji={h.emoji} />
+                  <Text numberOfLines={1} style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: theme.text, marginTop: 4 }}>
+                    {h.label}
+                  </Text>
+                  <Text numberOfLines={1} style={monoText({ fontSize: 8.5, color: theme.textMuted })}>
+                    {h.meta}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 6, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 8 }}>
+        <View
+          style={{
+            flex: 1,
+            minHeight: 52,
+            flexDirection: 'row',
+            gap: 6,
+            borderTopWidth: 1,
+            borderTopColor: theme.border,
+            paddingTop: 8,
+          }}
+        >
           <Pressable onPress={() => store.launchToolById('timer')} style={[styles.focusBtn, { backgroundColor: theme.roseBg }]}>
-            <Timer size={12} color={theme.roseText} />
-            <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: theme.roseText }}>Timer</Text>
+            <Timer size={16} color={theme.roseText} />
+            <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 12, color: theme.roseText }}>Timer</Text>
           </Pressable>
-          <Pressable onPress={() => store.launchToolById('stopwatch')} style={[styles.focusBtn, { backgroundColor: 'rgba(139,92,246,0.16)' }]}>
-            <Watch size={12} color="#A78BFA" />
-            <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: '#A78BFA' }}>Watch</Text>
+          <Pressable onPress={() => store.launchToolById('stopwatch')} style={[styles.focusBtn, { backgroundColor: theme.roseBg }]}>
+            <Watch size={16} color="#A78BFA" />
+            <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 12, color: '#A78BFA' }}>Watch</Text>
           </Pressable>
         </View>
       </BentoCard>
 
       <View style={{ flex: 5, gap: 10 }}>
-        <Pressable
-          onPress={() => store.launchToolById('warranty', 'Checked Smart Warranty & Reminders')}
-          style={[styles.alertCard, { backgroundColor: theme.amberBg, borderColor: theme.amberBorder }]}
-        >
-          <View style={styles.rowBetween}>
-            <View style={[styles.alertIcon, { backgroundColor: theme.amberBorder }]}>
-              <AlertTriangle size={15} color={theme.amberText} />
-            </View>
-            <View style={{ backgroundColor: theme.roseBg, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5 }}>
-              <Text style={monoText({ fontSize: 8, color: theme.roseText })}>2 ALERTS</Text>
-            </View>
-          </View>
-          <View style={{ gap: 2 }}>
-            <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: theme.text }}>ThinkPad • 6d left</Text>
-            <Text style={{ fontSize: 9.5, color: theme.textMuted }}>+ Ekadashi Vrat Today</Text>
-            <Text style={{ fontFamily: FONTS.sansBold, fontSize: 9.5, color: theme.amberText }}>Open Radar ›</Text>
-          </View>
-        </Pressable>
+        {(() => {
+          const w = store.warrantySummary;
+          const alertCount = w.expiring + w.expired;
+          const title = w.nearest
+            ? `${w.nearest.name} • ${w.nearest.days === 0 ? 'Today' : `${w.nearest.days}d left`}`
+            : w.expired > 0
+              ? `${w.expired} expired`
+              : w.total > 0
+                ? `${w.total} active`
+                : 'No warranties yet';
+          const subtitle = w.expired > 0
+            ? `${w.expiring} expiring • ${w.expired} expired`
+            : w.total > 0
+              ? `${w.total} item${w.total === 1 ? '' : 's'} tracked`
+              : 'Add items in Warranty Vault';
+          return (
+            <Pressable
+              onPress={() => store.launchToolById('warranty', 'Checked Smart Warranty & Reminders')}
+              style={[styles.alertCard, { backgroundColor: theme.amberBg, borderColor: theme.amberBorder }]}
+            >
+              <View style={styles.rowBetween}>
+                <View style={[styles.alertIcon, { backgroundColor: theme.amberBorder }]}>
+                  <AlertTriangle size={15} color={theme.amberText} />
+                </View>
+                <View
+                  style={{
+                    backgroundColor: alertCount > 0 ? theme.roseBg : theme.limeBg,
+                    paddingHorizontal: 5,
+                    paddingVertical: 2,
+                    borderRadius: 5,
+                  }}
+                >
+                  <Text style={monoText({ fontSize: 8, color: alertCount > 0 ? theme.roseText : theme.limeText })}>
+                    {alertCount > 0 ? `${alertCount} ALERT${alertCount === 1 ? '' : 'S'}` : 'ALL SAFE'}
+                  </Text>
+                </View>
+              </View>
+              <View style={{ gap: 2 }}>
+                <Text numberOfLines={1} style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: theme.text }}>
+                  {title}
+                </Text>
+                <Text numberOfLines={1} style={{ fontSize: 9.5, color: theme.textMuted }}>
+                  {subtitle}
+                </Text>
+                <Text style={{ fontFamily: FONTS.sansBold, fontSize: 9.5, color: theme.amberText }}>Open Radar ›</Text>
+              </View>
+            </Pressable>
+          );
+        })()}
 
         <BentoCard radius={RADII.cardSm} style={{ flex: 1 }} contentStyle={{ padding: 12, justifyContent: 'space-between', gap: 6 }}>
           <View style={styles.rowBetween}>
@@ -522,8 +640,9 @@ const styles = StyleSheet.create({
   appName: { fontFamily: FONTS.sansBold, fontSize: 10.5, marginTop: 6 },
   pinChip: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, borderWidth: 1 },
   tickPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, borderWidth: 1 },
-  habitTile: { width: '48%', borderRadius: 16, borderWidth: 1, paddingVertical: 8, alignItems: 'center' },
-  focusBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 7, borderRadius: 10 },
+  habitTile: { borderRadius: 16, borderWidth: 1, paddingVertical: 8, paddingHorizontal: 4, alignItems: 'center' },
+  habitEmpty: { borderRadius: 16, borderWidth: 1, padding: 12, alignItems: 'center' },
+  focusBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 10, borderRadius: 12 },
   alertCard: { flex: 1, borderRadius: RADII.cardSm, borderWidth: 1, padding: 12, justifyContent: 'space-between' },
   alertIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   upiBox: { flexDirection: 'row', alignItems: 'center', padding: 8, borderRadius: 12, gap: 6 },

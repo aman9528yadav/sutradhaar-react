@@ -66,11 +66,14 @@ export const ToolMountSheet: React.FC<ToolMountSheetProps> = ({ tool, onClose })
     } else if (tool.id === 'budget') {
       onClose();
       router.push('/budget');
+    } else if (tool.id === 'habit') {
+      onClose();
+      router.push('/habit');
     }
   }, [tool, onClose]);
 
   if (!tool) return null;
-  if (tool.id === 'timer' || tool.id === 'stopwatch' || tool.id === 'budget') return null;
+  if (tool.id === 'timer' || tool.id === 'stopwatch' || tool.id === 'budget' || tool.id === 'habit') return null;
 
   const Icon = tool.icon;
   const RegisteredTool = TOOL_COMPONENTS[tool.id];

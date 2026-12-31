@@ -4,28 +4,33 @@ import { useTheme } from '../theme/ThemeContext';
 import { FONTS, monoText } from '../theme/tokens';
 import { AppStore } from '../logic/useAppStore';
 
-export const DynamicToast: React.FC<{ store: AppStore }> = ({ store }) => {
+const ToastView: React.FC<{ toast: NonNullable<AppStore['toast']> }> = ({ toast }) => {
   const { theme } = useTheme();
-  if (!store.toast) return null;
-
   const fadeAnim = React.useMemo(() => new Animated.Value(1), []);
   React.useEffect(() => {
+    fadeAnim.setValue(1);
     Animated.timing(fadeAnim, { toValue: 0, duration: 300, useNativeDriver: false }).start();
-  }, [fadeAnim, store.toast]);
+  }, [fadeAnim, toast]);
 
   return (
     <Animated.View
+      pointerEvents="none"
       style={[
         styles.toast,
         { opacity: fadeAnim, backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
       ]}
     >
       <View style={styles.toastRow}>
-        <Text style={monoText({ fontSize: 11, color: theme.limeText })}>{store.toast.icon}</Text>
-        <Text style={[styles.toastMsg, { color: theme.text }]}>{store.toast.msg}</Text>
+        <Text style={monoText({ fontSize: 11, color: theme.limeText })}>{toast.icon}</Text>
+        <Text style={[styles.toastMsg, { color: theme.text }]}>{toast.msg}</Text>
       </View>
     </Animated.View>
   );
+};
+
+export const DynamicToast: React.FC<{ store: AppStore }> = ({ store }) => {
+  if (!store.toast) return null;
+  return <ToastView toast={store.toast} />;
 };
 
 export const NotificationsSheet: React.FC<{ store: AppStore }> = ({ store }) => {

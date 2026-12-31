@@ -2,6 +2,29 @@ import { Stack, ThemeProvider as NavigationThemeProvider, DarkTheme, DefaultThem
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '../dashboard/theme/ThemeContext';
 import { HistoryProvider } from '../history/HistoryStore';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+
+// Global error handler: catches unhandled JS errors so they are at least logged.
+// `ErrorUtils` is NOT a named export of `react-native` (the import would be
+// `undefined` at runtime); it lives on the global object. Guard + chain to the
+// previous handler so we don't break React Native's own error overlays/reports.
+type GlobalErrorHandler = (error: unknown, isFatal?: boolean) => void;
+const errorUtils = (
+  globalThis as unknown as {
+    ErrorUtils?: {
+      setGlobalHandler?: (fn: GlobalErrorHandler) => void;
+      getGlobalHandler?: () => GlobalErrorHandler;
+    };
+  }
+).ErrorUtils;
+
+if (errorUtils?.setGlobalHandler) {
+  const previousHandler = errorUtils.getGlobalHandler?.();
+  errorUtils.setGlobalHandler((error, isFatal) => {
+    console.error('[Global Error Handler]', error, { isFatal });
+    previousHandler?.(error, isFatal);
+  });
+}
 
 function RootNavigator() {
   const { isDark, theme } = useTheme();
@@ -32,7 +55,11 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider initialDark={false}>
         <HistoryProvider>
-          <RootNavigator />
+          <ErrorBoundary onError={(error, errorInfo) => {
+            console.error('[Root ErrorBoundary]', error, errorInfo);
+          }}>
+            <RootNavigator />
+          </ErrorBoundary>
         </HistoryProvider>
       </ThemeProvider>
     </SafeAreaProvider>

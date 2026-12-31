@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import {
   ALL_TOOLS,
   ActivityItem,
@@ -23,6 +23,225 @@ import {
 } from './panchangData';
 
 const STORAGE_KEY = 'sutradhaar_dashboard_v1';
+const HABIT_STORAGE_KEY = 'habit_hub_mobile_state_v3';
+const BUDGET_STORAGE_KEY = 'arthaflow_fintech_v3';
+const KHATA_STORAGE_KEY = 'apna_khata_pro_state_v2';
+const WARRANTY_STORAGE_KEY = 'warranty_vault_items_v3';
+const WARRANTY_PREFS_KEY = 'warranty_vault_prefs_v2';
+
+interface BudgetSummary {
+  balance: number;
+  spent: number;
+  currency: string;
+}
+
+interface KhataSummary {
+  toReceive: number;
+  toPay: number;
+  overdueCount: number;
+}
+
+interface WarrantySummary {
+  total: number;
+  expiring: number;
+  expired: number;
+  nearest: { name: string; days: number } | null;
+}
+
+const ZERO_BUDGET: BudgetSummary = { balance: 0, spent: 0, currency: 'INR' };
+const ZERO_KHATA: KhataSummary = { toReceive: 0, toPay: 0, overdueCount: 0 };
+const ZERO_WARRANTY: WarrantySummary = { total: 0, expiring: 0, expired: 0, nearest: null };
+
+function parseJsonSafe(raw: string | null): any {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function deriveBudgetSummary(raw: string | null): BudgetSummary {
+  const parsed = parseJsonSafe(raw);
+  if (!parsed || typeof parsed !== 'object') return ZERO_BUDGET;
+  const accounts = Array.isArray(parsed.accounts) ? parsed.accounts : [];
+  const txns = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+  const balance = accounts.reduce((sum: number, acc: any) => sum + (Number(acc.balance) || 0), 0);
+  const now = new Date();
+  const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const spent = txns
+    .filter((tx: any) => tx?.type === 'expense' && typeof tx?.date === 'string' && tx.date.startsWith(monthPrefix))
+    .reduce((sum: number, tx: any) => sum + (Number(tx.amount) || 0), 0);
+  return {
+    balance,
+    spent,
+    currency: parsed.settings?.currency || 'INR',
+  };
+}
+
+function deriveKhataSummary(raw: string | null): KhataSummary {
+  const parsed = parseJsonSafe(raw);
+  if (!parsed || typeof parsed !== 'object') return ZERO_KHATA;
+  const parties: any[] = Array.isArray(parsed.parties) ? parsed.parties : [];
+  const entries: any[] = Array.isArray(parsed.entries) ? parsed.entries : [];
+  const totals: Record<string, { gave: number; got: number }> = {};
+  parties.forEach((p: any) => {
+    totals[p.id] = { gave: 0, got: 0 };
+  });
+  const todayKey = getLocalDateKey();
+  const overduePartyIds = new Set<string>();
+  entries.forEach((entry: any) => {
+    const bucket = totals[entry?.partyId];
+    if (!bucket) return;
+    const amt = Number(entry.amount) || 0;
+    if (entry.type === 'gave') bucket.gave += amt;
+    else bucket.got += amt;
+    if (entry.dueDate && !entry.settled && entry.dueDate < todayKey) {
+      overduePartyIds.add(entry.partyId);
+    }
+  });
+
+  let toReceive = 0;
+  let toPay = 0;
+  let overdueCount = 0;
+  parties.forEach((party: any) => {
+    const bucket = totals[party.id] || { gave: 0, got: 0 };
+    const net = party.type === 'customer' ? bucket.gave - bucket.got : bucket.got - bucket.gave;
+    if (party.type === 'customer') {
+      if (net > 0) toReceive += net;
+      else if (net < 0) toPay += Math.abs(net);
+    } else {
+      if (net > 0) toPay += net;
+      else if (net < 0) toReceive += Math.abs(net);
+    }
+    if (overduePartyIds.has(party.id) && Math.abs(net) > 0) overdueCount += 1;
+  });
+
+  return { toReceive, toPay, overdueCount };
+}
+
+function deriveWarrantySummary(rawItems: string | null, rawPrefs: string | null): WarrantySummary {
+  const items = parseJsonSafe(rawItems);
+  if (!Array.isArray(items) || items.length === 0) return ZERO_WARRANTY;
+  const prefs = parseJsonSafe(rawPrefs);
+  const cadence = [90, 30, 7].includes(Number(prefs?.reminderCadenceDays))
+    ? Number(prefs.reminderCadenceDays)
+    : 30;
+  const now = new Date(`${getLocalDateKey()}T00:00:00`).getTime();
+  const msPerDay = 1000 * 60 * 60 * 24;
+
+  let expiring = 0;
+  let expired = 0;
+  let nearest: { name: string; days: number } | null = null;
+
+  items.forEach((item: any) => {
+    if (!item?.expirationDate) return;
+    const end = new Date(`${item.expirationDate}T00:00:00`).getTime();
+    if (Number.isNaN(end)) return;
+    const days = Math.round((end - now) / msPerDay);
+    if (days < 0) {
+      expired += 1;
+      return;
+    }
+    if (days <= cadence) expiring += 1;
+    if (!nearest || days < nearest.days) {
+      nearest = { name: item.name || item.brand || 'Warranty', days };
+    }
+  });
+
+  return { total: items.length, expiring, expired, nearest };
+}
+
+const HABIT_ICON_EMOJI: Record<string, string> = {
+  droplets: '💧',
+  footprints: '👣',
+  yoga: '🧘',
+  book: '📚',
+  dumbbell: '💪',
+  brain: '🧠',
+  coffee: '☕',
+  moon: '🌙',
+  heart: '❤️',
+  briefcase: '💼',
+  wallet: '💰',
+  target: '🎯',
+  check: '✅',
+  sunrise: '🌅',
+  sunset: '🌇',
+  smile: '😊',
+  zap: '⚡',
+  shield: '🛡️',
+  music: '🎵',
+  laptop: '💻',
+  award: '🏆',
+};
+
+const HABIT_COLORS = ['#38BDF8', '#A3E635', '#FBBF24', '#F43F5E', '#A78BFA', '#2DD4BF', '#FB7185', '#F97316'];
+
+function getLocalDateKey(dateObj: Date = new Date()): string {
+  return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(
+    dateObj.getDate()
+  ).padStart(2, '0')}`;
+}
+
+function parseLocalDateKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
+function isHabitScheduledOnDate(habit: any, dateKey: string): boolean {
+  if (!habit || habit.status !== 'active') return false;
+  if (habit.startDate && dateKey < habit.startDate) return false;
+  const dt = parseLocalDateKey(dateKey);
+  if (habit.scheduleType === 'weekdays') {
+    return Array.isArray(habit.weekdays) && habit.weekdays.includes(dt.getDay());
+  }
+  if (habit.scheduleType === 'interval') {
+    const step = Math.max(1, Number(habit.intervalDays) || 2);
+    const startDt = parseLocalDateKey(habit.startDate || dateKey);
+    const diffDays = Math.floor((dt.getTime() - startDt.getTime()) / 86400000);
+    return diffDays >= 0 && diffDays % step === 0;
+  }
+  return true;
+}
+
+function getHabitTarget(habit: any): number {
+  return habit.trackingType === 'checkmark' ? 1 : Math.max(0.01, Number(habit.targetValue) || 1);
+}
+
+function getHabitDayTotal(logs: any, dateKey: string, habitId: string): number {
+  const entries = logs?.[dateKey]?.[habitId];
+  if (!Array.isArray(entries)) return 0;
+  return entries.reduce((sum: number, item: any) => sum + (Number(item.amount) || 0), 0);
+}
+
+function isHabitDoneOnDate(habit: any, logs: any, dateKey: string): boolean {
+  return getHabitDayTotal(logs, dateKey, habit.id) >= getHabitTarget(habit) - 1e-9;
+}
+
+function formatHabitProgressMeta(habit: any, logs: any, dateKey: string): string {
+  if (habit.trackingType === 'checkmark') {
+    return isHabitDoneOnDate(habit, logs, dateKey) ? 'Done' : 'Pending';
+  }
+  const total = Number(getHabitDayTotal(logs, dateKey, habit.id).toFixed(2));
+  const target = Number(getHabitTarget(habit));
+  const unit = habit.unit ? ` ${habit.unit}` : '';
+  return `${total}/${target}${unit}`;
+}
+
+function buildDashboardHabits(habitState: any, dateKey: string): HabitItem[] {
+  const list = Array.isArray(habitState?.habits) ? habitState.habits : [];
+  return list
+    .filter((habit: any) => isHabitScheduledOnDate(habit, dateKey))
+    .map((habit: any, idx: number) => ({
+      id: habit.id,
+      label: habit.title || 'Habit',
+      meta: formatHabitProgressMeta(habit, habitState?.logs, dateKey),
+      emoji: HABIT_ICON_EMOJI[habit.icon] || '🎯',
+      done: isHabitDoneOnDate(habit, habitState?.logs, dateKey),
+      color: HABIT_COLORS[idx % HABIT_COLORS.length],
+    }));
+}
 
 export type TabId = 'home' | 'tools' | 'pro' | 'profile' | 'settings';
 
@@ -52,6 +271,9 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   const [isCompactDensity, setIsCompactDensity] = useState(false);
 
   const [habits, setHabits] = useState<HabitItem[]>(INITIAL_HABITS);
+  const [budgetSummary, setBudgetSummary] = useState<BudgetSummary>(ZERO_BUDGET);
+  const [khataSummary, setKhataSummary] = useState<KhataSummary>(ZERO_KHATA);
+  const [warrantySummary, setWarrantySummary] = useState<WarrantySummary>(ZERO_WARRANTY);
   const [activityFeed, setActivityFeed] = useState<ActivityItem[]>(INITIAL_ACTIVITY_FEED);
   const [dismissedNotifIds, setDismissedNotifIds] = useState<Record<string, boolean>>({});
   const [showNotifications, setShowNotifications] = useState(false);
@@ -60,6 +282,7 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   const [upiCopied, setUpiCopied] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const habitToolStateRef = useRef<any | null>(null);
 
   const [hydrated, setHydrated] = useState(false);
 
@@ -93,7 +316,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
           if (Array.isArray(parsed.pinnedIds)) setPinnedIds(parsed.pinnedIds);
           if (Array.isArray(parsed.widgetConfig)) setWidgetConfig(parsed.widgetConfig);
           if (typeof parsed.isCompactDensity === 'boolean') setIsCompactDensity(parsed.isCompactDensity);
-          if (Array.isArray(parsed.habits)) setHabits(parsed.habits);
           if (parsed.completedEventIds) setCompletedEventIds(parsed.completedEventIds);
           if (parsed.extraEvents) setExtraEvents(parsed.extraEvents);
           if (typeof parsed.calcLaunchCount === 'number') setCalcLaunchCount(parsed.calcLaunchCount);
@@ -188,6 +410,10 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         router.push('/vault');
         return;
       }
+      if (found.id === 'habit') {
+        router.push('/habit');
+        return;
+      }
       if (found.id === 'discount' || found.id === 'emi' || found.id === 'split') {
         router.push({ pathname: '/pocket', params: { tab: found.id } });
         return;
@@ -256,9 +482,90 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     triggerToast('Dashboard layout reset', '🔄');
   }, [triggerToast]);
 
-  const toggleHabit = useCallback((id: string) => {
-    setHabits((prev) => prev.map((h) => (h.id === id ? { ...h, done: !h.done } : h)));
+  const refreshHabitsFromTool = useCallback(async () => {
+    try {
+      const raw = await AsyncStorage.getItem(HABIT_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.habits)) return;
+      habitToolStateRef.current = parsed;
+      setHabits(buildDashboardHabits(parsed, getLocalDateKey()));
+    } catch {
+      // Keep existing habits if the Habit Hub store cannot be read
+    }
   }, []);
+
+  const refreshLiveSummaries = useCallback(async () => {
+    try {
+      const [budgetRaw, khataRaw, warrantyRaw, warrantyPrefsRaw] = await Promise.all([
+        AsyncStorage.getItem(BUDGET_STORAGE_KEY),
+        AsyncStorage.getItem(KHATA_STORAGE_KEY),
+        AsyncStorage.getItem(WARRANTY_STORAGE_KEY),
+        AsyncStorage.getItem(WARRANTY_PREFS_KEY),
+      ]);
+      setBudgetSummary(deriveBudgetSummary(budgetRaw));
+      setKhataSummary(deriveKhataSummary(khataRaw));
+      setWarrantySummary(deriveWarrantySummary(warrantyRaw, warrantyPrefsRaw));
+    } catch {
+      // Keep existing summaries if tool storage cannot be read
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshHabitsFromTool();
+      refreshLiveSummaries();
+    }, [refreshHabitsFromTool, refreshLiveSummaries])
+  );
+
+  const toggleHabit = useCallback(
+    (id: string) => {
+      const toolState = habitToolStateRef.current;
+      const dateKey = getLocalDateKey();
+      const targetHabit =
+        toolState && Array.isArray(toolState.habits)
+          ? toolState.habits.find((h: any) => h.id === id)
+          : null;
+
+      if (toolState && targetHabit) {
+        const wasDone = isHabitDoneOnDate(targetHabit, toolState.logs, dateKey);
+        const nextLogs = { ...(toolState.logs || {}) };
+        const dayMap = { ...(nextLogs[dateKey] || {}) };
+
+        if (wasDone) {
+          delete dayMap[id];
+        } else {
+          const total = getHabitDayTotal(toolState.logs, dateKey, id);
+          const remaining = Math.max(getHabitTarget(targetHabit) - total, 0) || getHabitTarget(targetHabit);
+          const now = new Date();
+          const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          dayMap[id] = [
+            ...(dayMap[id] || []),
+            {
+              id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              amount: remaining,
+              time,
+              note: '',
+            },
+          ];
+        }
+
+        nextLogs[dateKey] = dayMap;
+        const nextState = { ...toolState, logs: nextLogs };
+        habitToolStateRef.current = nextState;
+        setHabits(buildDashboardHabits(nextState, dateKey));
+        AsyncStorage.setItem(HABIT_STORAGE_KEY, JSON.stringify(nextState)).catch(() => {});
+        triggerToast(
+          wasDone ? `Unchecked "${targetHabit.title}"` : `Completed "${targetHabit.title}"`,
+          wasDone ? '↩️' : '✅'
+        );
+        return;
+      }
+
+      setHabits((prev) => prev.map((h) => (h.id === id ? { ...h, done: !h.done } : h)));
+    },
+    [triggerToast]
+  );
 
   const toggleEventDone = useCallback(
     (ev: CalendarEvent) => {
@@ -372,7 +679,9 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   const completedHabitsCount = habits.filter((h) => h.done).length;
   const completedEventsCount = Object.values(completedEventIds).filter(Boolean).length;
   const totalDoneCount = completedHabitsCount + completedEventsCount;
-  const dailyProgressPct = Math.round((completedHabitsCount / habits.length) * 100);
+  const dailyProgressPct = habits.length
+    ? Math.round((completedHabitsCount / habits.length) * 100)
+    : 0;
 
   return {
     activeTab, setActiveTab,
@@ -408,6 +717,9 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     upiCopied, copyUpiId,
     toast, triggerToast,
     launchToolById,
+    budgetSummary,
+    khataSummary,
+    warrantySummary,
   };
 }
 

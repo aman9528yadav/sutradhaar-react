@@ -178,5 +178,6 @@ export const TOOL_GRADIENTS: Record<string, readonly [string, string, ...string[
   datecalc: ['#0EA5E9', '#0891B2'],
   history: ['#94A3B8', '#475569'],
   notes: ['#FACC15', '#D97706'],
+  habit: ['#10B981', '#059669'],
   copilot: ['#A3E635', '#22D3EE', '#6366F1'],
 };
