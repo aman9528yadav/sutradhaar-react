@@ -72,6 +72,9 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   const liveFormattedTime = nowTime
     .toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })
     .toUpperCase();
+  const liveFormattedDate = `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][nowTime.getDay()]}, ${nowTime.getDate()} ${
+    ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][nowTime.getMonth()]
+  }`;
 
   const currentHour = nowTime.getHours();
   const dynamicGreeting =
@@ -154,6 +157,14 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
       }
       if (found.id === 'converter') {
         router.push('/converter');
+        return;
+      }
+      if (found.id === 'khata') {
+        router.push('/khata');
+        return;
+      }
+      if (found.id === 'mandi') {
+        router.push('/mandi');
         return;
       }
       if (found.id === 'calculator') setCalcLaunchCount((c) => c + 1);
@@ -324,9 +335,7 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     if (match) {
       launchToolById(match.id);
     } else {
-      logActivity('copilot', `Magic Add: "${raw}"`, 'Routed to AI Copilot');
-      triggerToast(`Sent "${raw}" to AI Copilot`, '✨');
-      launchToolById('copilot', `Magic Add: "${raw}"`);
+      triggerToast(`No tool found for "${raw}"`, '⚠️');
     }
     setCommandInput('');
   }, [commandInput, commandMatches, launchToolById, logActivity, triggerToast]);
@@ -350,7 +359,7 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     visibleTools,
     commandInput, setCommandInput,
     commandMatches, handleCommandRun,
-    liveFormattedTime, dynamicGreeting,
+    liveFormattedTime, liveFormattedDate, dynamicGreeting,
     pinnedIds, pinnedTools,
     isCustomizingQuickApps, setIsCustomizingQuickApps,
     togglePinTool, movePinnedTool, resetPinnedTools,

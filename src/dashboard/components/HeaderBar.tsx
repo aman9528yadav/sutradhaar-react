@@ -27,7 +27,7 @@ export const HeaderBar: React.FC<{ store: AppStore }> = ({ store }) => {
           <View>
             <Text style={[styles.title, { color: theme.text }]}>Sutradhaar</Text>
             <Text style={[styles.subtitle, monoText({ color: theme.textMuted })]}>
-              Fri, 4 Dec 2026 • {store.liveFormattedTime}
+              {store.liveFormattedDate} • {store.liveFormattedTime}
             </Text>
           </View>
         </View>

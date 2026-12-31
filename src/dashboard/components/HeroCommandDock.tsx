@@ -2,7 +2,6 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   ArrowUpRight,
-  Bot,
   Calculator,
   CheckCircle2,
   CornerDownLeft,
@@ -32,7 +31,7 @@ export const HeroCommandDock: React.FC<Props> = ({ store, onJumpCalendar, onJump
       <View style={styles.metaRow}>
         <View style={styles.metaLeft}>
           <Text style={[styles.eyebrow, monoText({ color: theme.limeText })]}>
-            GOOD DAY • 4 DEC 2026
+            GOOD DAY
           </Text>
           <Pressable
             onPress={() => router.push('/membership')}
@@ -76,14 +75,6 @@ export const HeroCommandDock: React.FC<Props> = ({ store, onJumpCalendar, onJump
             </Text>
           </Text>
         </View>
-
-        <Pressable
-          onPress={() => store.launchToolById('copilot', 'Opened AI Copilot from Hero')}
-          style={[styles.copilotBtn, { backgroundColor: theme.skyBg, borderColor: theme.skyBorder }]}
-        >
-          <Bot size={14} color={theme.skyText} />
-          <Text style={[styles.copilotText, { color: theme.skyText }]}>AI Copilot</Text>
-        </Pressable>
       </View>
 
       <View
@@ -226,8 +217,6 @@ const styles = StyleSheet.create({
   greetRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   greeting: { fontFamily: FONTS.sansExtraBold, fontSize: 20, letterSpacing: -0.4 },
   subGreet: { fontFamily: FONTS.sans, fontSize: 11, marginTop: 2 },
-  copilotBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, borderWidth: 1 },
-  copilotText: { fontFamily: FONTS.sansExtraBold, fontSize: 10.5 },
   cmdBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 16, paddingLeft: 12, paddingRight: 6, paddingVertical: 6 },
   cmdInput: { flex: 1, fontFamily: FONTS.sansMedium, fontSize: 12, paddingVertical: 2 },
   cmdBtn: { height: 32, paddingHorizontal: 10 },

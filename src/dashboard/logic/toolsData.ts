@@ -17,7 +17,6 @@ import {
   CalendarDays,
   History,
   FileText,
-  Bot,
 } from 'lucide-react-native';
 
 export type ToolCategory = 'Finance' | 'Productivity' | 'Utilities';
@@ -48,7 +47,6 @@ export const ALL_TOOLS: ToolItem[] = [
   { id: 'datecalc', name: 'Date Calc', category: 'Productivity', component: 'DateCalcTool', icon: CalendarDays },
   { id: 'history', name: 'History', category: 'Utilities', component: 'HistoryTool', icon: History },
   { id: 'notes', name: 'Notes', category: 'Productivity', component: 'NotesTool', icon: FileText },
-  { id: 'copilot', name: 'AI Copilot', category: 'Productivity', component: 'AiCopilotTool', icon: Bot },
 ];
 
 export const DEFAULT_PINNED_IDS = [

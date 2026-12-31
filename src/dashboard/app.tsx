@@ -158,7 +158,7 @@ const DashboardShell: React.FC = () => {
               <TextInput
                 value={store.toolQuery}
                 onChangeText={store.setToolQuery}
-                placeholder="Search 18 tools..."
+                placeholder={`Search ${ALL_TOOLS.length} tools...`}
                 placeholderTextColor={theme.textSubtle}
                 style={[styles.searchInput, { color: theme.text }]}
               />

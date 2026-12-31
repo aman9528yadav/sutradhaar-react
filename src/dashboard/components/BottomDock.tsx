@@ -2,10 +2,9 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { BlurView } from 'expo-blur';
-import { Crown, Home, LayoutGrid, MessageSquare, Settings, User } from 'lucide-react-native';
+import { Crown, Home, LayoutGrid, Settings, User } from 'lucide-react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS } from '../theme/tokens';
-import { LimeButton3D } from '../theme/surfaces';
 import { AppStore, TabId } from '../logic/useAppStore';
 
 const TABS: { id: TabId; label: string; icon: any }[] = [
@@ -24,15 +23,6 @@ export const BottomDock: React.FC<{ store: AppStore; bottomInset: number }> = ({
 
   return (
     <>
-      <LimeButton3D
-        onPress={() => store.launchToolById('copilot')}
-        radius={16}
-        style={[styles.fab, { bottom: 76 + bottomInset }]}
-        contentStyle={styles.fabInner}
-      >
-        <MessageSquare size={20} color="#090B10" strokeWidth={2.3} />
-      </LimeButton3D>
-
       <BlurView
         intensity={isDark ? 45 : 60}
         tint={isDark ? 'dark' : 'light'}
@@ -78,8 +68,6 @@ export const BottomDock: React.FC<{ store: AppStore; bottomInset: number }> = ({
 };
 
 const styles = StyleSheet.create({
-  fab: { position: 'absolute', right: 16, zIndex: 40 },
-  fabInner: { width: 48, height: 48 },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, paddingTop: 8, paddingHorizontal: 8, zIndex: 30 },
   row: { flexDirection: 'row' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 2 },
