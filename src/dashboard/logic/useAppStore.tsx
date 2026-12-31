@@ -279,6 +279,9 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   const [showNotifications, setShowNotifications] = useState(false);
 
   const [calcLaunchCount, setCalcLaunchCount] = useState(0);
+  const [timerLaunchCount, setTimerLaunchCount] = useState(0);
+  const [timerLaunchDate, setTimerLaunchDate] = useState(getLocalDateKey());
+  const timerLaunchDateRef = useRef(timerLaunchDate);
   const [upiCopied, setUpiCopied] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -319,6 +322,19 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
           if (parsed.completedEventIds) setCompletedEventIds(parsed.completedEventIds);
           if (parsed.extraEvents) setExtraEvents(parsed.extraEvents);
           if (typeof parsed.calcLaunchCount === 'number') setCalcLaunchCount(parsed.calcLaunchCount);
+          if (typeof parsed.timerLaunchCount === 'number') {
+            const savedDate = parsed.timerLaunchDate;
+            const today = getLocalDateKey();
+            if (savedDate === today) {
+              setTimerLaunchCount(parsed.timerLaunchCount);
+              setTimerLaunchDate(savedDate);
+              timerLaunchDateRef.current = savedDate;
+            } else {
+              setTimerLaunchCount(0);
+              setTimerLaunchDate(today);
+              timerLaunchDateRef.current = today;
+            }
+          }
         }
       } catch {
         // Ignore storage read failures gracefully
@@ -340,9 +356,11 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         completedEventIds,
         extraEvents,
         calcLaunchCount,
+        timerLaunchCount,
+        timerLaunchDate,
       })
     ).catch(() => {});
-  }, [hydrated, pinnedIds, widgetConfig, isCompactDensity, habits, completedEventIds, extraEvents, calcLaunchCount]);
+  }, [hydrated, pinnedIds, widgetConfig, isCompactDensity, habits, completedEventIds, extraEvents, calcLaunchCount, timerLaunchCount, timerLaunchDate]);
 
   const triggerToast = useCallback((msg: string, icon = '⚡') => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -362,6 +380,13 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
       const found = ALL_TOOLS.find((t) => t.id === id);
       if (!found) return;
       if (found.id === 'timer') {
+        const today = getLocalDateKey();
+        if (timerLaunchDateRef.current !== today) {
+          timerLaunchDateRef.current = today;
+          setTimerLaunchCount(1);
+        } else {
+          setTimerLaunchCount((prev) => prev + 1);
+        }
         router.push('/timer');
         return;
       }
@@ -394,7 +419,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         return;
       }
       if (found.id === 'calculator') {
-        setCalcLaunchCount((c) => c + 1);
         router.push('/calculator');
         return;
       }
@@ -714,6 +738,7 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     notificationsList, dismissNotification, clearAllNotifications,
     activityFeed,
     calcLaunchCount,
+    timerLaunchCount,
     upiCopied, copyUpiId,
     toast, triggerToast,
     launchToolById,

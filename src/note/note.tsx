@@ -1830,9 +1830,9 @@ function NoteEditorScreen({
 
   return (
     <KeyboardAvoidingView
-      style={[styles.flex1, { paddingBottom: keyboardHeight > 0 ? keyboardHeight : insets.bottom }]}
-      behavior={Platform.OS === 'ios' ? 'position' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+      style={[styles.flex1, { paddingBottom: keyboardHeight > 0 ? 0 : insets.bottom }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={0}
     >
       {/* Editor Header */}
       {!focusMode ? (
