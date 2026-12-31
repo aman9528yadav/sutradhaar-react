@@ -9,7 +9,6 @@ import {
   StyleSheet,
   Dimensions,
   Vibration,
-  Clipboard,
   Animated,
   Platform,
   StatusBar,
@@ -17,31 +16,15 @@ import {
   Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as Clipboard from 'expo-clipboard';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, { Path } from 'react-native-svg';
 import { useHistoryStore } from '../history/HistoryStore';
 import { useRestoreHistoryItem } from '../history/restore';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-// ============================================================================
-// 1. IN-MEMORY STORAGE ADAPTER (SWAP WITH AsyncStorage FOR DISK PERSISTENCE)
-// ============================================================================
-
-const MEMORY_FALLBACK_STORE = {};
-
-function safeStorageGet(key) {
-  return Object.prototype.hasOwnProperty.call(MEMORY_FALLBACK_STORE, key)
-    ? MEMORY_FALLBACK_STORE[key]
-    : null;
-}
-
-function safeStorageSet(key, value) {
-  MEMORY_FALLBACK_STORE[key] = value;
-}
-
-function safeStorageRemove(key) {
-  delete MEMORY_FALLBACK_STORE[key];
-}
+const CURRENCY_CACHE_KEY = 'sutradhaar_unit_currency_rates_v1';
 
 // ============================================================================
 // 2. SELF-CONTAINED SVG ICONS (react-native-svg)
@@ -1397,7 +1380,7 @@ export default function App({ onBack, isDark } = {}) {
 
   const copyToClipboard = (text, label = 'Copied to clipboard') => {
     triggerHaptic(10);
-    Clipboard.setString(String(text));
+    Clipboard.setStringAsync(String(text)).catch(() => {});
     triggerToast(label);
   };
 
@@ -1424,9 +1407,14 @@ export default function App({ onBack, isDark } = {}) {
       const data = await res.json();
       const parsed = parseInrRatesMap(data?.rates);
       if (parsed) {
+        const syncedAt = Date.now();
         setLiveCurrencyRates(parsed);
-        setLastRateSync(Date.now());
+        setLastRateSync(syncedAt);
         setRateProviderName('ExchangeRate-API');
+        AsyncStorage.setItem(
+          CURRENCY_CACHE_KEY,
+          JSON.stringify({ rates: parsed, syncedAt, provider: 'ExchangeRate-API' })
+        ).catch(() => {});
         if (!silent) triggerToast('Synced live rates via ExchangeRate-API');
       }
     } catch {
@@ -1435,6 +1423,24 @@ export default function App({ onBack, isDark } = {}) {
       setIsFetchingRates(false);
     }
   }, [triggerToast]);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(CURRENCY_CACHE_KEY)
+      .then((raw) => {
+        if (!active || !raw) return;
+        const cached = JSON.parse(raw);
+        if (cached?.rates && typeof cached.rates === 'object') {
+          setLiveCurrencyRates(cached.rates);
+          if (cached.syncedAt) setLastRateSync(cached.syncedAt);
+          if (cached.provider) setRateProviderName(cached.provider);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (category === 'currency' && !lastRateSync) {

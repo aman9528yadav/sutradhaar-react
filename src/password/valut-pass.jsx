@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../dashboard/theme/ThemeContext';
 import Slider from '@react-native-community/slider';
 import {
@@ -234,6 +235,29 @@ export default function App() {
   const [nowSeconds, setNowSeconds] = useState(() => Math.floor(Date.now() / 1000));
 
   const [credentials, setCredentials] = useState(INITIAL_CREDENTIALS);
+  const vaultHydratedRef = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem('sutradhaar_vault_credentials_v1')
+      .then((raw) => {
+        if (!active || !raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setCredentials(parsed);
+      })
+      .catch(() => {})
+      .finally(() => {
+        vaultHydratedRef.current = true;
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!vaultHydratedRef.current) return;
+    AsyncStorage.setItem('sutradhaar_vault_credentials_v1', JSON.stringify(credentials)).catch(() => {});
+  }, [credentials]);
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);

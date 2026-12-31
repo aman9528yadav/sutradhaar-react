@@ -18,6 +18,7 @@ import {
   History,
   FileText,
   ListChecks,
+  ListTodo,
 } from 'lucide-react-native';
 
 export type ToolCategory = 'Finance' | 'Productivity' | 'Utilities';
@@ -49,6 +50,7 @@ export const ALL_TOOLS: ToolItem[] = [
   { id: 'history', name: 'History', category: 'Utilities', component: 'HistoryTool', icon: History },
   { id: 'notes', name: 'Notes', category: 'Productivity', component: 'NotesTool', icon: FileText },
   { id: 'habit', name: 'Habit Hub', category: 'Productivity', component: 'HabitTool', icon: ListChecks },
+  { id: 'todo', name: 'Todo', category: 'Productivity', component: 'TodoTool', icon: ListTodo },
 ];
 
 export const DEFAULT_PINNED_IDS = [
@@ -80,7 +82,7 @@ export interface WidgetConfigItem {
 
 export const DEFAULT_WIDGET_CONFIG: WidgetConfigItem[] = [
   { id: 'quickApps', label: 'Quick Apps Launcher', visible: true },
-  { id: 'ticker', label: 'Live FX & Mandi Ticker', visible: true },
+  { id: 'ticker', label: "Today's Todo", visible: true },
   { id: 'calendar', label: 'Calendar, Panchang & Events', visible: true },
   { id: 'financeBento', label: 'Budget, Khata, EMI & Split', visible: true },
   { id: 'focusRadar', label: 'Daily Focus & Alerts Radar', visible: true },

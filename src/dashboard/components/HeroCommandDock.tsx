@@ -16,6 +16,7 @@ import { FONTS, monoText } from '../theme/tokens';
 import { HeroSurface, LimeButton3D } from '../theme/surfaces';
 import { AppStore } from '../logic/useAppStore';
 import { useHistoryStore } from '../../history/HistoryStore';
+import { useTodayCalendar } from './PanchangCalendar';
 
 interface Props {
   store: AppStore;
@@ -26,7 +27,9 @@ interface Props {
 export const HeroCommandDock: React.FC<Props> = ({ store, onJumpCalendar, onJumpFocus }) => {
   const { theme } = useTheme();
   const { items: historyItems } = useHistoryStore();
-  const hasFestival = Boolean(store.activeTimelineDay.festival);
+  const { festivalsToday, eventCount } = useTodayCalendar();
+  const festival = festivalsToday[0];
+  const hasFestival = Boolean(festival);
 
   return (
     <HeroSurface style={styles.wrap}>
@@ -61,8 +64,7 @@ export const HeroCommandDock: React.FC<Props> = ({ store, onJumpCalendar, onJump
               monoText({ color: hasFestival ? theme.orangeText : theme.skyText }),
             ]}
           >
-            {hasFestival ? store.activeTimelineDay.festival!.name : store.activeTimelineDay.label} •{' '}
-            {store.allDayEvents.length} Ev
+            {hasFestival ? festival.title : 'Today'} • {eventCount} Ev
           </Text>
         </Pressable>
       </View>

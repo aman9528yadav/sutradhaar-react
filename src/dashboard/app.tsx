@@ -43,7 +43,7 @@ import {
   FocusRadarWidget,
   PinnedNotesWidget,
   QuickAppsWidget,
-  TickerWidget,
+  TodoTodayWidget,
   VaultMandiWidget,
   WidgetCustomizer,
 } from './components/DashboardWidgets';
@@ -88,7 +88,8 @@ const DashboardShell: React.FC = () => {
       case 'quickApps':
         return <QuickAppsWidget store={store} />;
       case 'ticker':
-        return <TickerWidget store={store} />;
+        // 'ticker' slot id kept so saved dashboard layouts keep working; now shows Today's Todo.
+        return <TodoTodayWidget store={store} />;
       case 'calendar':
         return <PanchangCalendar store={store} />;
       case 'financeBento':
@@ -129,7 +130,7 @@ const DashboardShell: React.FC = () => {
           <>
             <HeroCommandDock
               store={store}
-              onJumpCalendar={() => jumpToWidget('calendar')}
+              onJumpCalendar={() => store.launchToolById('calendar')}
               onJumpFocus={() => jumpToWidget('focusRadar')}
             />
 

@@ -15,12 +15,6 @@ import {
   ToolItem,
   WidgetConfigItem,
 } from './toolsData';
-import {
-  CalendarEvent,
-  EventCategory,
-  TODAY_ISO,
-  generateTimelineDays,
-} from './panchangData';
 
 const STORAGE_KEY = 'sutradhaar_dashboard_v1';
 const HABIT_STORAGE_KEY = 'habit_hub_mobile_state_v3';
@@ -257,12 +251,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   const [toolQuery, setToolQuery] = useState('');
   const [commandInput, setCommandInput] = useState('');
 
-  const [selectedDateIso, setSelectedDateIso] = useState(TODAY_ISO);
-  const [panchangExpanded, setPanchangExpanded] = useState(false);
-  const [eventCategoryFilter, setEventCategoryFilter] = useState<'All' | EventCategory>('All');
-  const [completedEventIds, setCompletedEventIds] = useState<Record<string, boolean>>({});
-  const [extraEvents, setExtraEvents] = useState<Record<string, CalendarEvent[]>>({});
-
   const [pinnedIds, setPinnedIds] = useState<string[]>(DEFAULT_PINNED_IDS);
   const [isCustomizingQuickApps, setIsCustomizingQuickApps] = useState(false);
 
@@ -315,8 +303,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
           if (Array.isArray(parsed.pinnedIds)) setPinnedIds(parsed.pinnedIds);
           if (Array.isArray(parsed.widgetConfig)) setWidgetConfig(parsed.widgetConfig);
           if (typeof parsed.isCompactDensity === 'boolean') setIsCompactDensity(parsed.isCompactDensity);
-          if (parsed.completedEventIds) setCompletedEventIds(parsed.completedEventIds);
-          if (parsed.extraEvents) setExtraEvents(parsed.extraEvents);
         }
       } catch {
         // Ignore storage read failures gracefully
@@ -335,11 +321,9 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         widgetConfig,
         isCompactDensity,
         habits,
-        completedEventIds,
-        extraEvents,
       })
     ).catch(() => {});
-  }, [hydrated, pinnedIds, widgetConfig, isCompactDensity, habits, completedEventIds, extraEvents]);
+  }, [hydrated, pinnedIds, widgetConfig, isCompactDensity, habits]);
 
   const triggerToast = useCallback((msg: string, icon = '⚡') => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -404,6 +388,14 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
       }
       if (found.id === 'habit') {
         router.push('/habit');
+        return;
+      }
+      if (found.id === 'todo') {
+        router.push('/todo');
+        return;
+      }
+      if (found.id === 'calendar') {
+        router.push('/calendar');
         return;
       }
       if (found.id === 'discount' || found.id === 'emi' || found.id === 'split') {
@@ -559,34 +551,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     [triggerToast]
   );
 
-  const toggleEventDone = useCallback(
-    (ev: CalendarEvent) => {
-      setCompletedEventIds((prev) => {
-        const next = !prev[ev.id];
-        if (next) triggerToast(`Completed "${ev.title}"`, '✅');
-        return { ...prev, [ev.id]: next };
-      });
-    },
-    [triggerToast]
-  );
-
-  const addEvent = useCallback(
-    (title: string, time: string, category: EventCategory) => {
-      const clean = title.trim();
-      if (!clean) return;
-      setExtraEvents((prev) => ({
-        ...prev,
-        [selectedDateIso]: [
-          ...(prev[selectedDateIso] || []),
-          { id: `custom-${Date.now()}`, title: clean, time: time.trim() || '07:00 PM', category },
-        ],
-      }));
-      logActivity('calendar', `Scheduled "${clean}"`, category);
-      triggerToast(`${category} event added`, '📅');
-    },
-    [selectedDateIso, logActivity, triggerToast]
-  );
-
   const copyUpiId = useCallback(async () => {
     await Clipboard.setStringAsync('amanyadav@okaxis');
     setUpiCopied(true);
@@ -606,28 +570,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     });
     setDismissedNotifIds(all);
   }, []);
-
-  const timelineDays = useMemo(() => generateTimelineDays(), []);
-  const todayIndex = useMemo(
-    () => Math.max(0, timelineDays.findIndex((d) => d.iso === TODAY_ISO)),
-    [timelineDays]
-  );
-  const activeTimelineDay = useMemo(
-    () => timelineDays.find((d) => d.iso === selectedDateIso) || timelineDays[todayIndex],
-    [timelineDays, selectedDateIso, todayIndex]
-  );
-
-  const allDayEvents = useMemo(
-    () => [...activeTimelineDay.events, ...(extraEvents[activeTimelineDay.iso] || [])],
-    [activeTimelineDay, extraEvents]
-  );
-  const activeDayEvents = useMemo(
-    () =>
-      eventCategoryFilter === 'All'
-        ? allDayEvents
-        : allDayEvents.filter((ev) => ev.category === eventCategoryFilter),
-    [allDayEvents, eventCategoryFilter]
-  );
 
   const pinnedTools = useMemo(
     () => pinnedIds.map((id) => ALL_TOOLS.find((t) => t.id === id)).filter((t): t is ToolItem => Boolean(t)),
@@ -669,8 +611,7 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   );
 
   const completedHabitsCount = habits.filter((h) => h.done).length;
-  const completedEventsCount = Object.values(completedEventIds).filter(Boolean).length;
-  const totalDoneCount = completedHabitsCount + completedEventsCount;
+  const totalDoneCount = completedHabitsCount;
   const dailyProgressPct = habits.length
     ? Math.round((completedHabitsCount / habits.length) * 100)
     : 0;
@@ -692,14 +633,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     isCustomizingDashboard, setIsCustomizingDashboard,
     isCompactDensity, setIsCompactDensity,
     toggleWidgetVisibility, moveWidgetOrder, resetDashboardLayout,
-    TODAY_ISO, timelineDays, todayIndex,
-    selectedDateIso, setSelectedDateIso,
-    activeTimelineDay,
-    panchangExpanded, setPanchangExpanded,
-    eventCategoryFilter, setEventCategoryFilter,
-    allDayEvents, activeDayEvents,
-    extraEvents,
-    completedEventIds, toggleEventDone, addEvent,
     habits, toggleHabit,
     completedHabitsCount, totalDoneCount, dailyProgressPct,
     quickNotes: INITIAL_QUICK_NOTES,

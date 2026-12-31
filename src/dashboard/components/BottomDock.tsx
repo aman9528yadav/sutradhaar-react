@@ -8,7 +8,7 @@ import { FONTS } from '../theme/tokens';
 import { AppStore, TabId } from '../logic/useAppStore';
 
 const TABS: { id: TabId; label: string; icon: any }[] = [
-  { id: 'home', label: 'Home', icon: Home },
+  { id: 'home', label: 'Dashboard', icon: Home },
   { id: 'tools', label: 'Tools', icon: LayoutGrid },
   { id: 'pro', label: 'Pro', icon: Crown },
   { id: 'profile', label: 'Profile', icon: User },
@@ -57,7 +57,7 @@ export const BottomDock: React.FC<{ store: AppStore; bottomInset: number }> = ({
                 <View style={[styles.iconWrap, active && { backgroundColor: tab.id === 'pro' ? theme.amberBg : theme.limeBg }]}>
                   <Icon size={17} color={color} />
                 </View>
-                <Text style={[styles.label, { color }]}>{tab.label}</Text>
+                <Text numberOfLines={1} style={[styles.label, { color }]}>{tab.label}</Text>
               </Pressable>
             );
           })}
@@ -73,5 +73,5 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 2 },
   indicator: { position: 'absolute', top: -8, width: 28, height: 3.5, borderRadius: 999 },
   iconWrap: { padding: 6, borderRadius: 12 },
-  label: { fontFamily: FONTS.sansExtraBold, fontSize: 10, marginTop: 1 },
+  label: { fontFamily: FONTS.sansExtraBold, fontSize: 11, lineHeight: 14, marginTop: 2 },
 });

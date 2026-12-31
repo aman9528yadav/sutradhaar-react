@@ -303,6 +303,51 @@ const MiniCalendarGrid = ({ startStr, endStr, offDays, holidaySet, theme }) => {
 // ============================================================
 // MAIN APP
 // ============================================================
+function DateButton({ label, value, onPress, theme }) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      style={[styles.inputBox, { backgroundColor: theme.surfaceElevated, borderColor: theme.borderLight }]}
+    >
+      <Text style={[styles.inputLabel, { color: theme.textMuted }]}>{label}</Text>
+      <View style={styles.rowBetween}>
+        <Text style={[styles.inputValue, { color: theme.text }]}>{formatDisplayDate(value)}</Text>
+        <Calendar size={16} color={theme.primary} />
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+function TimeButton({ label, value, onPress, theme }) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      style={[styles.inputBox, { backgroundColor: theme.surfaceElevated, borderColor: theme.borderLight, flex: 1 }]}
+    >
+      <Text style={[styles.inputLabel, { color: theme.textMuted }]}>{label}</Text>
+      <View style={styles.rowBetween}>
+        <Text style={[styles.inputValue, { color: theme.text }]}>{value}</Text>
+        <Clock size={15} color={theme.primary} />
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+function NumberField({ label, value, onChangeText, theme }) {
+  return (
+    <View style={[styles.numField, { backgroundColor: theme.surfaceElevated, borderColor: theme.borderLight }]}>
+      <Text style={[styles.inputLabel, { color: theme.textMuted }]}>{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        keyboardType="number-pad"
+        style={[styles.numInput, { color: theme.text }]}
+        placeholderTextColor={theme.textDim}
+      />
+    </View>
+  );
+}
+
 function DateCalcProApp() {
   const { addHistoryItem } = useHistoryStore();
   const { restoreItem, clearRestore } = useRestoreHistoryItem();
@@ -923,47 +968,7 @@ function DateCalcProApp() {
     });
   };
 
-  // ============================================================
-  // RENDER HELPERS
-  // ============================================================
-  const DateButton = ({ label, value, onPress }) => (
-    <TouchableOpacity
-      onPress={onPress}
-      style={[styles.inputBox, { backgroundColor: theme.surfaceElevated, borderColor: theme.borderLight }]}
-    >
-      <Text style={[styles.inputLabel, { color: theme.textMuted }]}>{label}</Text>
-      <View style={styles.rowBetween}>
-        <Text style={[styles.inputValue, { color: theme.text }]}>{formatDisplayDate(value)}</Text>
-        <Calendar size={16} color={theme.primary} />
-      </View>
-    </TouchableOpacity>
-  );
 
-  const TimeButton = ({ label, value, onPress }) => (
-    <TouchableOpacity
-      onPress={onPress}
-      style={[styles.inputBox, { backgroundColor: theme.surfaceElevated, borderColor: theme.borderLight, flex: 1 }]}
-    >
-      <Text style={[styles.inputLabel, { color: theme.textMuted }]}>{label}</Text>
-      <View style={styles.rowBetween}>
-        <Text style={[styles.inputValue, { color: theme.text }]}>{value}</Text>
-        <Clock size={15} color={theme.primary} />
-      </View>
-    </TouchableOpacity>
-  );
-
-  const NumberField = ({ label, value, onChangeText }) => (
-    <View style={[styles.numField, { backgroundColor: theme.surfaceElevated, borderColor: theme.borderLight }]}>
-      <Text style={[styles.inputLabel, { color: theme.textMuted }]}>{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        keyboardType="number-pad"
-        style={[styles.numInput, { color: theme.text }]}
-        placeholderTextColor={theme.textDim}
-      />
-    </View>
-  );
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]} edges={['top']}>
@@ -1052,10 +1057,10 @@ function DateCalcProApp() {
         {activeTab === 'diff' && (
           <View>
             <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <DateButton label="START DATE" value={diffStart} onPress={() => openDatePicker(diffStart, setDiffStart)} />
+              <DateButton theme={theme} label="START DATE" value={diffStart} onPress={() => openDatePicker(diffStart, setDiffStart)} />
               {diffIncludeTime && (
                 <View style={{ marginTop: 8 }}>
-                  <TimeButton label="START TIME" value={diffStartTime} onPress={() => openTimePicker(diffStartTime, setDiffStartTime)} />
+                  <TimeButton theme={theme} label="START TIME" value={diffStartTime} onPress={() => openTimePicker(diffStartTime, setDiffStartTime)} />
                 </View>
               )}
 
@@ -1073,10 +1078,10 @@ function DateCalcProApp() {
                 </TouchableOpacity>
               </View>
 
-              <DateButton label="END DATE" value={diffEnd} onPress={() => openDatePicker(diffEnd, setDiffEnd)} />
+              <DateButton theme={theme} label="END DATE" value={diffEnd} onPress={() => openDatePicker(diffEnd, setDiffEnd)} />
               {diffIncludeTime && (
                 <View style={{ marginTop: 8 }}>
-                  <TimeButton label="END TIME" value={diffEndTime} onPress={() => openTimePicker(diffEndTime, setDiffEndTime)} />
+                  <TimeButton theme={theme} label="END TIME" value={diffEndTime} onPress={() => openTimePicker(diffEndTime, setDiffEndTime)} />
                 </View>
               )}
 
@@ -1173,10 +1178,10 @@ function DateCalcProApp() {
         {activeTab === 'addsub' && (
           <View>
             <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <DateButton label="BASE DATE" value={baseDate} onPress={() => openDatePicker(baseDate, setBaseDate)} />
+              <DateButton theme={theme} label="BASE DATE" value={baseDate} onPress={() => openDatePicker(baseDate, setBaseDate)} />
               {addIncludeTime && (
                 <View style={{ marginTop: 8 }}>
-                  <TimeButton label="BASE TIME" value={baseTime} onPress={() => openTimePicker(baseTime, setBaseTime)} />
+                  <TimeButton theme={theme} label="BASE TIME" value={baseTime} onPress={() => openTimePicker(baseTime, setBaseTime)} />
                 </View>
               )}
 
@@ -1195,16 +1200,16 @@ function DateCalcProApp() {
               </View>
 
               <View style={styles.numGrid}>
-                <NumberField label="YEARS" value={addYears} onChangeText={setAddYears} />
-                <NumberField label="MONTHS" value={addMonths} onChangeText={setAddMonths} />
-                <NumberField label="WEEKS" value={addWeeks} onChangeText={setAddWeeks} />
-                <NumberField label="DAYS" value={addDays} onChangeText={setAddDays} />
+                <NumberField theme={theme} label="YEARS" value={addYears} onChangeText={setAddYears} />
+                <NumberField theme={theme} label="MONTHS" value={addMonths} onChangeText={setAddMonths} />
+                <NumberField theme={theme} label="WEEKS" value={addWeeks} onChangeText={setAddWeeks} />
+                <NumberField theme={theme} label="DAYS" value={addDays} onChangeText={setAddDays} />
               </View>
 
               {addIncludeTime && (
                 <View style={[styles.numGrid, { marginTop: 8 }]}>
-                  <NumberField label="HOURS" value={addHours} onChangeText={setAddHours} />
-                  <NumberField label="MINUTES" value={addMins} onChangeText={setAddMins} />
+                  <NumberField theme={theme} label="HOURS" value={addHours} onChangeText={setAddHours} />
+                  <NumberField theme={theme} label="MINUTES" value={addMins} onChangeText={setAddMins} />
                 </View>
               )}
 
@@ -1225,9 +1230,9 @@ function DateCalcProApp() {
         {activeTab === 'work' && (
           <View>
             <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <DateButton label="START DATE" value={workStart} onPress={() => openDatePicker(workStart, setWorkStart)} />
+              <DateButton theme={theme} label="START DATE" value={workStart} onPress={() => openDatePicker(workStart, setWorkStart)} />
               <View style={{ height: 10 }} />
-              <DateButton label="END DATE" value={workEnd} onPress={() => openDatePicker(workEnd, setWorkEnd)} />
+              <DateButton theme={theme} label="END DATE" value={workEnd} onPress={() => openDatePicker(workEnd, setWorkEnd)} />
 
               <Text style={[styles.inputLabel, { color: theme.textMuted, marginTop: 14, marginBottom: 6 }]}>WORKWEEK / SHIFT PATTERN</Text>
               <View style={styles.chipRow}>
@@ -1252,8 +1257,8 @@ function DateCalcProApp() {
 
               {workPreset === 'shift' && (
                 <View style={[styles.numGrid, { marginTop: 10 }]}>
-                  <NumberField label="DAYS ON" value={shiftOn} onChangeText={setShiftOn} />
-                  <NumberField label="DAYS OFF" value={shiftOff} onChangeText={setShiftOff} />
+                  <NumberField theme={theme} label="DAYS ON" value={shiftOn} onChangeText={setShiftOn} />
+                  <NumberField theme={theme} label="DAYS OFF" value={shiftOff} onChangeText={setShiftOff} />
                 </View>
               )}
 
@@ -1342,9 +1347,9 @@ function DateCalcProApp() {
         {activeTab === 'age' && (
           <View>
             <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <DateButton label="DATE OF BIRTH" value={birthDate} onPress={() => openDatePicker(birthDate, setBirthDate)} />
+              <DateButton theme={theme} label="DATE OF BIRTH" value={birthDate} onPress={() => openDatePicker(birthDate, setBirthDate)} />
               <View style={{ height: 10 }} />
-              <DateButton label="AS OF DATE" value={ageAsOf} onPress={() => openDatePicker(ageAsOf, setAgeAsOf)} />
+              <DateButton theme={theme} label="AS OF DATE" value={ageAsOf} onPress={() => openDatePicker(ageAsOf, setAgeAsOf)} />
 
               <View style={[styles.toggleRow, { borderTopColor: theme.border, marginTop: 10 }]}>
                 <Text style={[styles.toggleLabel, { color: theme.text }]}>Compare Two People</Text>
@@ -1358,7 +1363,7 @@ function DateCalcProApp() {
 
               {compareMode && (
                 <View style={{ marginTop: 8 }}>
-                  <DateButton label="PERSON 2 DOB" value={birthDate2} onPress={() => openDatePicker(birthDate2, setBirthDate2)} />
+                  <DateButton theme={theme} label="PERSON 2 DOB" value={birthDate2} onPress={() => openDatePicker(birthDate2, setBirthDate2)} />
                   <View style={[styles.statBox, { backgroundColor: theme.primarySoft, borderColor: theme.primary, marginTop: 10 }]}>
                     <Text style={[styles.statNum, { color: theme.primary }]}>
                       {ageResult.gap.years}y {ageResult.gap.months}m {ageResult.gap.days}d apart
@@ -1401,7 +1406,7 @@ function DateCalcProApp() {
                 <Repeat size={16} color={theme.primary} />
                 <Text style={[styles.sectionTitle, { color: theme.text, marginLeft: 6 }]}>Recurring Billing / Events</Text>
               </View>
-              <DateButton label="START DATE" value={recStart} onPress={() => openDatePicker(recStart, setRecStart)} />
+              <DateButton theme={theme} label="START DATE" value={recStart} onPress={() => openDatePicker(recStart, setRecStart)} />
               <View style={[styles.chipRow, { marginTop: 10 }]}>
                 {['weekly', 'biweekly', 'monthly', 'yearly'].map((f) => (
                   <TouchableOpacity
@@ -1434,10 +1439,10 @@ function DateCalcProApp() {
               </View>
               <View style={styles.row}>
                 <View style={{ flex: 1 }}>
-                  <DateButton label="DATE" value={tzDate} onPress={() => openDatePicker(tzDate, setTzDate)} />
+                  <DateButton theme={theme} label="DATE" value={tzDate} onPress={() => openDatePicker(tzDate, setTzDate)} />
                 </View>
                 <View style={{ width: 8 }} />
-                <TimeButton label="TIME" value={tzTime} onPress={() => openTimePicker(tzTime, setTzTime)} />
+                <TimeButton theme={theme} label="TIME" value={tzTime} onPress={() => openTimePicker(tzTime, setTzTime)} />
               </View>
               <Text style={[styles.inputLabel, { color: theme.textMuted, marginTop: 10 }]}>FROM: {TIMEZONES[tzFrom].label}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 4 }}>

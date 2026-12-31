@@ -10,7 +10,6 @@ import {
   ArrowUp,
   ArrowUpRight,
   BookOpen,
-  CalendarDays,
   ChevronRight,
   Clock,
   Columns2,
@@ -18,7 +17,7 @@ import {
   Eye,
   EyeOff,
   FileText,
-  Globe2,
+  ListTodo,
   Lock,
   Percent,
   Pin,
@@ -27,7 +26,6 @@ import {
   RotateCcw,
   Rows3,
   SlidersHorizontal,
-  Sprout,
   Timer,
   TrendingUp,
   Wallet,
@@ -41,6 +39,7 @@ import { BentoCard, LimeButton3D, MiniRing, SquircleIcon } from '../theme/surfac
 import { AppStore } from '../logic/useAppStore';
 import { ALL_TOOLS } from '../logic/toolsData';
 import { formatMoney } from '../../budget/budgetData';
+import { STORAGE_KEYS, isTaskVisibleOnDate } from '../../todo/todo';
 
 function formatINRCompact(value: number): string {
   const num = Number(value) || 0;
@@ -222,28 +221,114 @@ export const QuickAppsWidget: React.FC<{ store: AppStore }> = ({ store }) => {
   );
 };
 
-export const TickerWidget: React.FC<{ store: AppStore }> = ({ store }) => {
+const TODO_PRIORITY_COLORS: Record<string, string> = {
+  high: '#f43f5e',
+  medium: '#f59e0b',
+  low: '#059669',
+};
+
+// Today's Todo tasks (list view, latest 2) — replaces the Live FX & Mandi ticker widget.
+export const TodoTodayWidget: React.FC<{ store: AppStore }> = ({ store }) => {
   const { theme } = useTheme();
+  const [todayTasks, setTodayTasks] = useState<any[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+
+  const loadTasks = useCallback(async () => {
+    try {
+      const raw = await AsyncStorage.getItem(STORAGE_KEYS.tasks);
+      const parsed = raw ? JSON.parse(raw) : [];
+      const list: any[] = Array.isArray(parsed) ? parsed : [];
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const visible = list.filter(
+        (t: any) =>
+          t &&
+          (isTaskVisibleOnDate(t, today) || (t.dueDate && t.dueDate < today && !t.completed))
+      );
+      setTotalCount(visible.length);
+      setTodayTasks(visible.slice(0, 2));
+    } catch {
+      setTodayTasks([]);
+      setTotalCount(0);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadTasks();
+    }, [loadTasks])
+  );
+
+  const openTodo = () => store.launchToolById('todo');
+
   return (
-    <BentoCard radius={RADII.ticker} contentStyle={{ padding: 10 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        <Pressable onPress={() => store.launchToolById('converter', 'Checked Live FX Rates')} style={[styles.tickPill, { backgroundColor: theme.skyBg, borderColor: theme.skyBorder }]}>
-          <Globe2 size={14} color={theme.skyText} />
-          <Text style={monoText({ fontSize: 10, color: theme.skyText })}>USD ₹84.65</Text>
-          <Text style={monoText({ fontSize: 8.5, color: theme.emeraldText })}>+0.12%</Text>
+    <BentoCard contentStyle={{ padding: 14, gap: 10 }}>
+      <View style={styles.rowBetween}>
+        <View style={styles.rowCenterGap}>
+          <ListTodo size={16} color="#6366F1" />
+          <Text style={[styles.cardHeading, { color: theme.text }]}>Today&apos;s Todo</Text>
+          <View style={{ backgroundColor: '#EEF2FF', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 5 }}>
+            <Text style={monoText({ fontSize: 9, color: '#4F46E5' })}>{totalCount}</Text>
+          </View>
+        </View>
+        <Pressable onPress={openTodo}>
+          <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: '#6366F1' }}>Open ›</Text>
         </Pressable>
-        <Pressable onPress={() => store.launchToolById('converter', 'Checked EUR → INR')} style={[styles.tickPill, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
-          <Text style={monoText({ fontSize: 10, color: theme.text })}>EUR ₹89.40</Text>
+      </View>
+
+      {todayTasks.length === 0 ? (
+        <Pressable
+          onPress={openTodo}
+          style={[styles.noteCard, styles.emptyNoteCard, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}
+        >
+          <View style={[styles.emptyNoteIcon, { backgroundColor: '#EEF2FF' }]}>
+            <ListTodo size={18} color="#6366F1" />
+          </View>
+          <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 12, color: theme.text, marginTop: 8 }}>
+            No tasks for today
+          </Text>
+          <Text style={{ fontSize: 10, color: theme.textMuted, marginTop: 2 }}>
+            Tap to add your first task
+          </Text>
         </Pressable>
-        <Pressable onPress={() => store.launchToolById('mandi', 'Checked UP Mandi Crop Rates')} style={[styles.tickPill, { backgroundColor: theme.limeBg, borderColor: theme.limeBorder }]}>
-          <Sprout size={14} color={theme.limeText} />
-          <Text style={monoText({ fontSize: 10, color: theme.limeText })}>Wheat ₹2,425/qtl ▲</Text>
-        </Pressable>
-        <Pressable onPress={() => store.launchToolById('datecalc', 'Opened 2026 Year Countdown')} style={[styles.tickPill, { backgroundColor: theme.amberBg, borderColor: theme.amberBorder }]}>
-          <CalendarDays size={14} color={theme.amberText} />
-          <Text style={monoText({ fontSize: 10, color: theme.amberText })}>1d left in 2026</Text>
-        </Pressable>
-      </ScrollView>
+      ) : (
+        <View style={{ gap: 8 }}>
+          {todayTasks.map((task: any) => (
+            <Pressable key={task.id} onPress={openTodo} style={styles.rowBetween}>
+              <View style={[styles.rowCenterGap, { flex: 1, paddingRight: 8 }]}>
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: TODO_PRIORITY_COLORS[task.priority] || TODO_PRIORITY_COLORS.medium,
+                  }}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    flex: 1,
+                    fontFamily: FONTS.sansMedium,
+                    fontSize: 12,
+                    color: task.completed ? theme.textMuted : theme.text,
+                    textDecorationLine: task.completed ? 'line-through' : 'none',
+                  }}
+                >
+                  {task.title}
+                </Text>
+              </View>
+              {!!task.dueTime && (
+                <Text style={monoText({ fontSize: 9.5, color: theme.textMuted })}>{task.dueTime}</Text>
+              )}
+            </Pressable>
+          ))}
+          {totalCount > 2 && (
+            <Pressable onPress={openTodo}>
+              <Text style={{ fontSize: 10, color: theme.textMuted }}>+{totalCount - 2} more today</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
     </BentoCard>
   );
 };
@@ -750,7 +835,6 @@ const styles = StyleSheet.create({
   grid4Item: { width: '25%' },
   appName: { fontFamily: FONTS.sansBold, fontSize: 10.5, marginTop: 6 },
   pinChip: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, borderWidth: 1 },
-  tickPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, borderWidth: 1 },
   habitTile: { borderRadius: 16, borderWidth: 1, paddingVertical: 8, paddingHorizontal: 4, alignItems: 'center' },
   habitEmpty: { borderRadius: 16, borderWidth: 1, padding: 12, alignItems: 'center' },
   focusBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 10, borderRadius: 12 },
