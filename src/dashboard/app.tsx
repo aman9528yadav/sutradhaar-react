@@ -45,7 +45,6 @@ import {
   QuickAppsWidget,
   TodoTodayWidget,
   VaultMandiWidget,
-  WidgetCustomizer,
 } from './components/DashboardWidgets';
 import { BottomDock } from './components/BottomDock';
 import SettingsApp from '../settings/SettingsScreen';
@@ -133,8 +132,6 @@ const DashboardShell: React.FC = () => {
               onJumpCalendar={() => store.launchToolById('calendar')}
               onJumpFocus={() => jumpToWidget('focusRadar')}
             />
-
-            {store.isCustomizingDashboard && <WidgetCustomizer store={store} />}
 
             {store.widgetConfig
               .filter((w) => w.visible)
@@ -248,7 +245,7 @@ const DashboardShell: React.FC = () => {
           <View style={styles.sectionGap} />
         )}
 
-        {store.activeTab === 'settings' && <SettingsApp onBack={() => store.setActiveTab('home')} />}
+        {store.activeTab === 'settings' && <SettingsApp onBack={() => store.setActiveTab('home')} dashboardStore={store} />}
       </ScrollView>
 
       <BottomDock store={store} bottomInset={insets.bottom} />

@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from 'expo-router';
 import {
   Calendar as CalendarIcon,
   ChevronRight,
@@ -47,29 +48,30 @@ export function useTodayCalendar() {
     }
     return next;
   }, [todayISO]);
-  const [customToday, setCustomToday] = useState<any[]>(() =>
-    DEFAULT_CUSTOM_EVENTS.filter((e: any) => e.date === todayISO)
-  );
+  const [customToday, setCustomToday] = useState<any[]>([]);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(CUSTOM_EVENTS_STORAGE_KEY);
-        if (raw && !cancelled) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            setCustomToday(parsed.filter((e: any) => e.date === todayISO));
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      (async () => {
+        try {
+          const raw = await AsyncStorage.getItem(CUSTOM_EVENTS_STORAGE_KEY);
+          if (!cancelled) {
+            const parsed = raw ? JSON.parse(raw) : DEFAULT_CUSTOM_EVENTS;
+            if (Array.isArray(parsed)) {
+              // shortcut: drop legacy seeded dummy events by id, remove when old installs are gone
+              setCustomToday(parsed.filter((e: any) => e.date === todayISO && !['evt-1', 'evt-2', 'evt-3', 'evt-4'].includes(e?.id)));
+            }
           }
+        } catch {
+          // Keep empty on read failure
         }
-      } catch {
-        // Keep the Calendar tool's default events
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [todayISO]);
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [todayISO])
+  );
 
   return {
     todayISO,

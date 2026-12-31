@@ -255,7 +255,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   const [isCustomizingQuickApps, setIsCustomizingQuickApps] = useState(false);
 
   const [widgetConfig, setWidgetConfig] = useState<WidgetConfigItem[]>(DEFAULT_WIDGET_CONFIG);
-  const [isCustomizingDashboard, setIsCustomizingDashboard] = useState(false);
   const [isCompactDensity, setIsCompactDensity] = useState(false);
 
   const [habits, setHabits] = useState<HabitItem[]>(INITIAL_HABITS);
@@ -419,8 +418,8 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
           }
           return prev.filter((item) => item !== id);
         }
-        if (prev.length >= 8) {
-          triggerToast('Max 8 Quick Apps allowed — unpin one first', '⚠️');
+        if (prev.length >= 7) {
+          triggerToast('Max 7 Quick Apps allowed — unpin one first', '⚠️');
           return prev;
         }
         return [...prev, id];
@@ -441,7 +440,7 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
 
   const resetPinnedTools = useCallback(() => {
     setPinnedIds(DEFAULT_PINNED_IDS);
-    triggerToast('Reset to default 8 Quick Apps', '🔄');
+    triggerToast('Reset to default Quick Apps', '🔄');
   }, [triggerToast]);
 
   const toggleWidgetVisibility = useCallback((widgetId: WidgetConfigItem['id']) => {
@@ -630,7 +629,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     isCustomizingQuickApps, setIsCustomizingQuickApps,
     togglePinTool, movePinnedTool, resetPinnedTools,
     widgetConfig,
-    isCustomizingDashboard, setIsCustomizingDashboard,
     isCompactDensity, setIsCompactDensity,
     toggleWidgetVisibility, moveWidgetOrder, resetDashboardLayout,
     habits, toggleHabit,

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, Component } from 'react';
+import React, { useState, useMemo, useEffect, useRef, Component } from 'react';
 import {
   StyleSheet,
   View,
@@ -212,6 +212,8 @@ function CalendarApp() {
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [pickerMode, setPickerMode] = useState<'month' | 'year' | null>(null);
 
+  const eventsLoadedRef = useRef(false);
+
   // Load persisted data on mount
   useEffect(() => {
     const loadData = async () => {
@@ -219,10 +221,13 @@ function CalendarApp() {
         const storedEvents = await AsyncStorage.getItem(CUSTOM_EVENTS_STORAGE_KEY);
         if (storedEvents) {
           const parsed = JSON.parse(storedEvents);
-          if (Array.isArray(parsed)) setCustomEvents(parsed);
+          // shortcut: drop legacy seeded dummy events by id, remove when old installs are gone
+          if (Array.isArray(parsed)) setCustomEvents(parsed.filter((e: any) => !['evt-1', 'evt-2', 'evt-3', 'evt-4'].includes(e?.id)));
         }
       } catch (err) {
         // Fallback to defaults
+      } finally {
+        eventsLoadedRef.current = true;
       }
     };
     loadData();
@@ -230,6 +235,7 @@ function CalendarApp() {
 
   // Save custom events
   useEffect(() => {
+    if (!eventsLoadedRef.current) return;
     AsyncStorage.setItem(CUSTOM_EVENTS_STORAGE_KEY, JSON.stringify(customEvents)).catch(() => {});
   }, [customEvents]);
 

@@ -38,7 +38,7 @@ import { SubPageContent } from './SettingsSubPages';
 import { useTheme } from '../dashboard/theme/ThemeContext';
 import { styles } from './styles';
 
-export default function App({ onBack }: { onBack?: () => void }) {
+export default function App({ onBack, dashboardStore }: { onBack?: () => void; dashboardStore?: any }) {
   const { isDark } = useTheme();
   const [settings, setSettings] = useState<SettingsState>(() => ({
     ...INITIAL_SETTINGS,
@@ -509,6 +509,7 @@ export default function App({ onBack }: { onBack?: () => void }) {
               setConfirmResetModal={setConfirmResetModal}
               handleResetAllSettings={handleResetAllSettings}
               showToast={showToast}
+              dashboardStore={dashboardStore}
             />
           </>
         )}

@@ -61,7 +61,6 @@ export const DEFAULT_PINNED_IDS = [
   'vault',
   'qr',
   'timer',
-  'mandi',
 ];
 
 export type WidgetId =

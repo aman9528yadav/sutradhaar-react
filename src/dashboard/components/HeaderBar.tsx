@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { BlurView } from 'expo-blur';
-import { Bell, Moon, SlidersHorizontal, Sun } from 'lucide-react-native';
+import { Bell, Moon, Sun } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS, monoText } from '../theme/tokens';
@@ -33,26 +33,6 @@ export const HeaderBar: React.FC<{ store: AppStore }> = ({ store }) => {
         </View>
 
         <View style={styles.actions}>
-          <Pressable
-            onPress={() => store.setIsCustomizingDashboard((c) => !c)}
-            style={[
-              styles.iconBtn,
-              {
-                backgroundColor: store.isCustomizingDashboard
-                  ? '#A3E635'
-                  : isDark
-                    ? 'rgba(255,255,255,0.06)'
-                    : '#FFFFFF',
-                borderColor: store.isCustomizingDashboard ? '#84CC16' : theme.border,
-              },
-            ]}
-          >
-            <SlidersHorizontal
-              size={16}
-              color={store.isCustomizingDashboard ? '#090B10' : theme.textMuted}
-            />
-          </Pressable>
-
           <Pressable
             onPress={toggleTheme}
             style={[

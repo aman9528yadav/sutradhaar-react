@@ -6,17 +6,13 @@ import { BlurView } from 'expo-blur';
 import {
   Activity,
   AlertTriangle,
-  ArrowDown,
-  ArrowUp,
   ArrowUpRight,
   BookOpen,
   ChevronRight,
   Clock,
-  Columns2,
   Copy,
-  Eye,
-  EyeOff,
   FileText,
+  LayoutGrid,
   ListTodo,
   Lock,
   Percent,
@@ -24,7 +20,6 @@ import {
   QrCode,
   Receipt,
   RotateCcw,
-  Rows3,
   SlidersHorizontal,
   Timer,
   TrendingUp,
@@ -51,72 +46,18 @@ function formatINRCompact(value: number): string {
   return `${sign}₹${Math.round(abs).toLocaleString('en-IN')}`;
 }
 
-export const WidgetCustomizer: React.FC<{ store: AppStore }> = ({ store }) => {
-  const { theme } = useTheme();
-  return (
-    <BentoCard contentStyle={{ padding: 14, gap: 10 }}>
-      <View style={styles.rowBetween}>
-        <View style={styles.rowCenterGap}>
-          <SlidersHorizontal size={16} color={theme.limeText} />
-          <Text style={[styles.cardHeading, { color: theme.text }]}>Customize Dashboard</Text>
-        </View>
-        <View style={styles.rowCenterGap}>
-          <Pressable
-            onPress={() => store.setIsCompactDensity((d) => !d)}
-            style={[styles.miniPill, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}
-          >
-            {store.isCompactDensity ? <Rows3 size={11} color={theme.skyText} /> : <Columns2 size={11} color={theme.textMuted} />}
-            <Text style={monoText({ fontSize: 9, color: store.isCompactDensity ? theme.skyText : theme.textMuted })}>
-              {store.isCompactDensity ? 'Compact' : 'Comfy'}
-            </Text>
-          </Pressable>
-          <Pressable onPress={store.resetDashboardLayout}>
-            <Text style={monoText({ fontSize: 9, color: theme.amberText })}>Reset</Text>
-          </Pressable>
-          <LimeButton3D onPress={() => store.setIsCustomizingDashboard(false)} contentStyle={{ paddingHorizontal: 8, paddingVertical: 4 }} radius={8}>
-            <Text style={monoText({ fontSize: 9, color: '#090B10' })}>Done</Text>
-          </LimeButton3D>
-        </View>
-      </View>
-
-      <View style={{ gap: 6 }}>
-        {store.widgetConfig.map((w, idx) => (
-          <View key={w.id} style={[styles.customRow, { backgroundColor: theme.surfaceSubtle }]}>
-            <Pressable onPress={() => store.toggleWidgetVisibility(w.id)} style={[styles.rowCenterGap, { flex: 1 }]}>
-              {w.visible ? <Eye size={14} color={theme.limeText} /> : <EyeOff size={14} color={theme.textSubtle} />}
-              <Text style={[styles.customLabel, { color: w.visible ? theme.text : theme.textSubtle, textDecorationLine: w.visible ? 'none' : 'line-through' }]}>
-                {w.label}
-              </Text>
-            </Pressable>
-            <View style={{ flexDirection: 'row', gap: 4 }}>
-              <Pressable disabled={idx === 0} onPress={() => store.moveWidgetOrder(idx, -1)} style={[styles.orderBtn, { opacity: idx === 0 ? 0.3 : 1, backgroundColor: theme.surfaceHover }]}>
-                <ArrowUp size={12} color={theme.text} />
-              </Pressable>
-              <Pressable
-                disabled={idx === store.widgetConfig.length - 1}
-                onPress={() => store.moveWidgetOrder(idx, 1)}
-                style={[styles.orderBtn, { opacity: idx === store.widgetConfig.length - 1 ? 0.3 : 1, backgroundColor: theme.surfaceHover }]}
-              >
-                <ArrowDown size={12} color={theme.text} />
-              </Pressable>
-            </View>
-          </View>
-        ))}
-      </View>
-    </BentoCard>
-  );
-};
 
 export const QuickAppsWidget: React.FC<{ store: AppStore }> = ({ store }) => {
   const { theme } = useTheme();
   const compact = store.isCompactDensity;
+  const pinned = store.pinnedTools.slice(0, 7);
   return (
     <BentoCard contentStyle={{ padding: compact ? 10 : 14, gap: 10 }}>
       <View style={styles.rowBetween}>
         <View style={styles.rowCenterGap}>
           <Zap size={16} color={theme.limeText} />
           <Text style={[styles.cardHeading, { color: theme.text }]}>Quick Apps</Text>
-          <Text style={monoText({ fontSize: 9.5, color: theme.textMuted })}>{store.pinnedTools.length}/8</Text>
+          <Text style={monoText({ fontSize: 9.5, color: theme.textMuted })}>{pinned.length}/7</Text>
         </View>
         <View style={styles.rowCenterGap}>
           <Pressable
@@ -134,17 +75,11 @@ export const QuickAppsWidget: React.FC<{ store: AppStore }> = ({ store }) => {
               {store.isCustomizingQuickApps ? 'Done' : 'Customize'}
             </Text>
           </Pressable>
-          <Pressable onPress={() => store.setActiveTab('tools')} style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 11, color: theme.limeText }}>
-              All {ALL_TOOLS.length}
-            </Text>
-            <ChevronRight size={14} color={theme.limeText} />
-          </Pressable>
         </View>
       </View>
 
       <View style={styles.grid4}>
-        {store.pinnedTools.map((tool, idx) => {
+        {pinned.map((tool, idx) => {
           const Icon = tool.icon;
           return (
             <View key={tool.id} style={styles.grid4Item}>
@@ -173,7 +108,7 @@ export const QuickAppsWidget: React.FC<{ store: AppStore }> = ({ store }) => {
                   <Pressable onPress={() => store.togglePinTool(tool.id)}>
                     <Text style={monoText({ fontSize: 9, color: theme.roseText })}>×</Text>
                   </Pressable>
-                  <Pressable disabled={idx === store.pinnedTools.length - 1} onPress={() => store.movePinnedTool(idx, 1)}>
+                  <Pressable disabled={idx === pinned.length - 1} onPress={() => store.movePinnedTool(idx, 1)}>
                     <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>▶</Text>
                   </Pressable>
                 </View>
@@ -181,12 +116,22 @@ export const QuickAppsWidget: React.FC<{ store: AppStore }> = ({ store }) => {
             </View>
           );
         })}
+        <View style={styles.grid4Item}>
+          <Pressable onPress={() => store.setActiveTab('tools')} style={{ alignItems: 'center', paddingVertical: compact ? 4 : 6 }}>
+            <SquircleIcon colors={['#64748B', '#334155']} size={compact ? 36 : 44} radius={compact ? 12 : 16}>
+              <LayoutGrid size={compact ? 16 : 20} color="#FFFFFF" />
+            </SquircleIcon>
+            <Text numberOfLines={2} style={[styles.appName, { color: theme.text, textAlign: 'center', lineHeight: 12 }]}>
+              More
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       {store.isCustomizingQuickApps && (
         <View style={{ borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10, gap: 8 }}>
           <View style={styles.rowBetween}>
-            <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>TAP TO PIN / UNPIN (MAX 8)</Text>
+            <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>TAP TO PIN / UNPIN (MAX 7)</Text>
             <Pressable onPress={store.resetPinnedTools} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <RotateCcw size={10} color={theme.skyText} />
               <Text style={monoText({ fontSize: 9, color: theme.skyText })}>Reset</Text>
@@ -194,7 +139,7 @@ export const QuickAppsWidget: React.FC<{ store: AppStore }> = ({ store }) => {
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {ALL_TOOLS.map((t) => {
-              const pinned = store.pinnedIds.includes(t.id);
+              const isPinned = store.pinnedIds.includes(t.id);
               return (
                 <Pressable
                   key={t.id}
@@ -202,13 +147,13 @@ export const QuickAppsWidget: React.FC<{ store: AppStore }> = ({ store }) => {
                   style={[
                     styles.pinChip,
                     {
-                      backgroundColor: pinned ? theme.limeBg : theme.surfaceSubtle,
-                      borderColor: pinned ? theme.limeBorder : theme.border,
+                      backgroundColor: isPinned ? theme.limeBg : theme.surfaceSubtle,
+                      borderColor: isPinned ? theme.limeBorder : theme.border,
                     },
                   ]}
                 >
-                  <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: pinned ? theme.limeText : theme.textMuted }}>
-                    {pinned ? '✓ ' : '+ '}
+                  <Text style={{ fontFamily: FONTS.sansExtraBold, fontSize: 10, color: isPinned ? theme.limeText : theme.textMuted }}>
+                    {isPinned ? '✓ ' : '+ '}
                     {t.name}
                   </Text>
                 </Pressable>

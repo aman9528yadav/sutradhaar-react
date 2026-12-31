@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   StyleSheet
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Globe,
   Clock,
@@ -26,13 +27,23 @@ import {
   HardDrive,
   Upload,
   Trash2,
-  RotateCcw
+  RotateCcw,
+  SlidersHorizontal,
+  Eye,
+  EyeOff,
+  ArrowUp,
+  ArrowDown,
+  Columns2,
+  Rows3
 } from 'lucide-react-native';
 import {
   ACCENT_OPTIONS,
   SettingsState,
   ThemeColors
 } from './constants';
+import { DEFAULT_WIDGET_CONFIG, type WidgetConfigItem } from '../dashboard/logic/toolsData';
+
+const DASHBOARD_STORAGE_KEY = 'sutradhaar_dashboard_v1';
 import {
   SubPageSectionCard,
   SettingToggleRow,
@@ -80,6 +91,7 @@ interface SubPageContentProps {
   setConfirmResetModal: (val: boolean) => void;
   handleResetAllSettings: () => void;
   showToast: (msg: string) => void;
+  dashboardStore?: any;
 }
 
 export function SubPageContent({
@@ -116,8 +128,71 @@ export function SubPageContent({
   confirmResetModal,
   setConfirmResetModal,
   handleResetAllSettings,
-  showToast
+  showToast,
+  dashboardStore
 }: SubPageContentProps) {
+  const [dashWidgetConfig, setDashWidgetConfig] = useState<WidgetConfigItem[]>(DEFAULT_WIDGET_CONFIG);
+  const [dashCompact, setDashCompact] = useState(false);
+
+  useEffect(() => {
+    if (categoryId !== 'general') return;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(DASHBOARD_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.widgetConfig)) setDashWidgetConfig(parsed.widgetConfig);
+        if (typeof parsed.isCompactDensity === 'boolean') setDashCompact(parsed.isCompactDensity);
+      } catch {}
+    })();
+  }, [categoryId]);
+
+  const persistDashboard = async (patch: { widgetConfig?: WidgetConfigItem[]; isCompactDensity?: boolean }) => {
+    try {
+      const raw = await AsyncStorage.getItem(DASHBOARD_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      await AsyncStorage.setItem(DASHBOARD_STORAGE_KEY, JSON.stringify({ ...parsed, ...patch }));
+    } catch {}
+  };
+
+  const widgetConfig: WidgetConfigItem[] = dashboardStore?.widgetConfig ?? dashWidgetConfig;
+  const compactMode: boolean = dashboardStore?.isCompactDensity ?? dashCompact;
+
+  const toggleDashWidget = (id: string) => {
+    if (dashboardStore?.toggleWidgetVisibility) { dashboardStore.toggleWidgetVisibility(id); return; }
+    setDashWidgetConfig((prev) => {
+      const next = prev.map((w: WidgetConfigItem) => (w.id === id ? { ...w, visible: !w.visible } : w));
+      persistDashboard({ widgetConfig: next });
+      return next;
+    });
+  };
+
+  const moveDashWidget = (index: number, dir: -1 | 1) => {
+    if (dashboardStore?.moveWidgetOrder) { dashboardStore.moveWidgetOrder(index, dir); return; }
+    setDashWidgetConfig((prev) => {
+      const target = index + dir;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[target]] = [next[target], next[index]];
+      persistDashboard({ widgetConfig: next });
+      return next;
+    });
+  };
+
+  const resetDashLayout = () => {
+    if (dashboardStore?.resetDashboardLayout) { dashboardStore.resetDashboardLayout(); showToast('Dashboard layout reset'); return; }
+    setDashWidgetConfig(DEFAULT_WIDGET_CONFIG);
+    setDashCompact(false);
+    persistDashboard({ widgetConfig: DEFAULT_WIDGET_CONFIG, isCompactDensity: false });
+    showToast('Dashboard layout reset');
+  };
+
+  const setCompact = (next: boolean) => {
+    if (dashboardStore?.setIsCompactDensity) dashboardStore.setIsCompactDensity(next);
+    setDashCompact(next);
+    persistDashboard({ isCompactDensity: next });
+  };
+
   // 1. GENERAL
   if (categoryId === 'general') {
     return (
@@ -218,6 +293,54 @@ export function SubPageContent({
             onChange={(val) => updateSetting('soundEffects', val)}
             theme={theme}
           />
+        </SubPageSectionCard>
+
+        <SubPageSectionCard title="Dashboard" theme={theme}>
+          <View style={styles.inlineLabelRow}>
+            <SlidersHorizontal size={14} color={theme.accentText} />
+            <Text style={[styles.inlineLabel, { color: theme.label }]}>Header & Layout</Text>
+          </View>
+          <Text style={{ fontSize: 12, color: theme.subtext, marginBottom: 10 }}>
+            Customize dashboard widgets, order, and density. Changes apply next time you open Dashboard.
+          </Text>
+
+          <View style={styles.rowGap}>
+            <OptionChip
+              label={compactMode ? 'Compact' : 'Comfy'}
+              active={compactMode}
+              onPress={() => {
+                const next = !compactMode;
+                setCompact(next);
+                showToast(next ? 'Dashboard: Compact' : 'Dashboard: Comfy');
+              }}
+              theme={theme}
+            />
+            <TouchableOpacity onPress={resetDashLayout} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 }}>
+              <RotateCcw size={13} color={theme.subtext} />
+              <Text style={{ fontSize: 12, color: theme.subtext, fontWeight: '600' }}>Reset layout</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: theme.divider }]} />
+
+          {widgetConfig.map((w, idx) => (
+            <View key={w.id} style={[styles.dashRow, { borderBottomColor: theme.divider }]}>
+              <TouchableOpacity onPress={() => toggleDashWidget(w.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                {w.visible ? <Eye size={16} color={theme.accentText} /> : <EyeOff size={16} color={theme.subtext} />}
+                <Text style={{ fontSize: 13, color: w.visible ? theme.heading : theme.subtext, textDecorationLine: w.visible ? 'none' : 'line-through', fontWeight: '600' }}>
+                  {w.label}
+                </Text>
+              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                <TouchableOpacity disabled={idx === 0} onPress={() => moveDashWidget(idx, -1)} style={[styles.orderBtn, { opacity: idx === 0 ? 0.35 : 1, backgroundColor: theme.segmentedTrack }]}>
+                  <ArrowUp size={14} color={theme.heading} />
+                </TouchableOpacity>
+                <TouchableOpacity disabled={idx === widgetConfig.length - 1} onPress={() => moveDashWidget(idx, 1)} style={[styles.orderBtn, { opacity: idx === widgetConfig.length - 1 ? 0.35 : 1, backgroundColor: theme.segmentedTrack }]}>
+                  <ArrowDown size={14} color={theme.heading} />
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))}
         </SubPageSectionCard>
       </>
     );
@@ -1359,6 +1482,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   accentLabel: { fontSize: 11, fontWeight: '600' },
+  dashRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    gap: 10,
+  },
+  orderBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bannerCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',

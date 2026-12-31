@@ -332,48 +332,7 @@ export function detectLongWeekends(festivalsList: any[]) {
 
 export const LONG_WEEKEND_MAP = detectLongWeekends(INDIAN_FESTIVALS);
 
-export const DEFAULT_CUSTOM_EVENTS = [
-  {
-    id: 'evt-1',
-    title: 'Design Standup',
-    date: getOffsetDateKey(0),
-    startTime: '09:30',
-    endTime: '10:00',
-    category: 'work',
-    note: 'Sync with product & engineering on mobile prototype polish.',
-    readOnly: false,
-  },
-  {
-    id: 'evt-2',
-    title: 'Evening Run',
-    date: getOffsetDateKey(0),
-    startTime: '18:00',
-    endTime: '18:45',
-    category: 'health',
-    note: '5K easy pace loop at the park.',
-    readOnly: false,
-  },
-  {
-    id: 'evt-3',
-    title: 'Weekly Planning',
-    date: getOffsetDateKey(1),
-    startTime: '10:00',
-    endTime: '11:00',
-    category: 'personal',
-    note: 'Set goals and priorities for the upcoming week.',
-    readOnly: false,
-  },
-  {
-    id: 'evt-4',
-    title: 'Coffee Catch-up',
-    date: getOffsetDateKey(3),
-    startTime: '16:00',
-    endTime: '17:00',
-    category: 'social',
-    note: 'Meet Arjun to discuss the side project.',
-    readOnly: false,
-  },
-];
+export const DEFAULT_CUSTOM_EVENTS: any[] = [];
 
 export const CUSTOM_EVENTS_STORAGE_KEY = 'mobile_calendar_custom_events_v1';
 
