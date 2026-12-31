@@ -144,6 +144,10 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         router.push('/stopwatch');
         return;
       }
+      if (found.id === 'budget') {
+        router.push('/budget');
+        return;
+      }
       if (found.id === 'calculator') setCalcLaunchCount((c) => c + 1);
       setActiveTool(found);
       logActivity(found.id, customLabel || `Launched ${found.name}`, found.category);

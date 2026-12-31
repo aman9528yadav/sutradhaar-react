@@ -245,7 +245,7 @@ const DashboardShell: React.FC = () => {
 };
 
 export default function App() {
-  const [fontsLoaded] = useFonts({
+  useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
@@ -256,8 +256,6 @@ export default function App() {
     JetBrainsMono_700Bold,
     JetBrainsMono_800ExtraBold,
   });
-
-  if (!fontsLoaded) return null;
 
   return (
     <SafeAreaProvider>

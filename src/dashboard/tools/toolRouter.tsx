@@ -63,18 +63,28 @@ export const ToolMountSheet: React.FC<ToolMountSheetProps> = ({ tool, onClose })
     } else if (tool.id === 'stopwatch') {
       onClose();
       router.push('/stopwatch');
+    } else if (tool.id === 'budget') {
+      onClose();
+      router.push('/budget');
     }
   }, [tool, onClose]);
 
   if (!tool) return null;
-  if (tool.id === 'timer' || tool.id === 'stopwatch') return null;
+  if (tool.id === 'timer' || tool.id === 'stopwatch' || tool.id === 'budget') return null;
 
   const Icon = tool.icon;
   const RegisteredTool = TOOL_COMPONENTS[tool.id];
 
   // Full-screen modal for calculator or any registered tool (opens instantly in full screen)
   if (RegisteredTool) {
-    return <RegisteredTool theme={isDark ? 'dark' : 'light'} onClose={onClose} />;
+    if (tool.id === 'calculator') {
+      return <RegisteredTool theme={isDark ? 'dark' : 'light'} onClose={onClose} />;
+    }
+    return (
+      <Modal visible animationType="slide" onRequestClose={onClose}>
+        <RegisteredTool theme={isDark ? 'dark' : 'light'} onClose={onClose} />
+      </Modal>
+    );
   }
 
   return (
