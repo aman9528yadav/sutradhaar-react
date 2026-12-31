@@ -32,6 +32,8 @@ import {
   Wifi,
 } from 'lucide-react-native';
 import { useTheme } from '../dashboard/theme/ThemeContext';
+import { useHistoryStore } from '../history/HistoryStore';
+import { useRestoreHistoryItem } from '../history/restore';
 import { QrSvgView } from './qr-svg-view';
 import {
   buildChatPayload,
@@ -222,6 +224,8 @@ function Chip({
 
 export default function QrHubTool({ onBack }: { onBack?: () => void }) {
   const { isDark } = useTheme();
+  const { addHistoryItem } = useHistoryStore();
+  const { restoreItem, clearRestore } = useRestoreHistoryItem();
   const pal = isDark ? DARK_PAL : LIGHT_PAL;
   const { width } = useWindowDimensions();
   const previewSize = Math.min(Math.max(width - 132, 176), 248);
@@ -255,6 +259,35 @@ export default function QrHubTool({ onBack }: { onBack?: () => void }) {
     },
     []
   );
+
+  useEffect(() => {
+    if (!restoreItem) return;
+    const st = restoreItem.toolState && typeof restoreItem.toolState === 'object' ? restoreItem.toolState : {};
+    const restoredType: QrType =
+      typeof st.type === 'string' && TYPE_CONFIG.some((item) => item.id === st.type)
+        ? (st.type as QrType)
+        : 'text';
+    const restoredForm: Record<string, string> = { ...INITIAL_FORM };
+    if (st.form && typeof st.form === 'object') {
+      Object.entries(st.form as Record<string, unknown>).forEach(([key, value]) => {
+        if (key in restoredForm && typeof value === 'string') restoredForm[key] = value;
+      });
+    } else if (restoreItem.payload) {
+      restoredForm.text = restoreItem.payload;
+    }
+    setType(restoredType);
+    setForm(restoredForm);
+    if (st.wifiSecurity === 'WPA' || st.wifiSecurity === 'WEP' || st.wifiSecurity === 'nopass') {
+      setWifiSecurity(st.wifiSecurity);
+    }
+    if (typeof st.wifiHidden === 'boolean') setWifiHidden(st.wifiHidden);
+    if (st.chatChannel === 'whatsapp' || st.chatChannel === 'sms') setChatChannel(st.chatChannel);
+    if (st.shape === 'square' || st.shape === 'rounded' || st.shape === 'dots') setShape(st.shape);
+    if (typeof st.fgColor === 'string') setFgColor(st.fgColor);
+    if (typeof st.bgColor === 'string') setBgColor(st.bgColor);
+    clearRestore();
+    showFeedback('Loaded QR from history');
+  }, [restoreItem, clearRestore]);
 
   const payload = useMemo(() => {
     switch (type) {
@@ -333,9 +366,70 @@ export default function QrHubTool({ onBack }: { onBack?: () => void }) {
   const contrast = useMemo(() => getContrastRatio(fgColor, bgColor), [fgColor, bgColor]);
   const lowContrast = contrast < 3;
 
+  const qrTypeLabel =
+    type === 'url'
+      ? 'URL'
+      : type === 'wifi'
+      ? 'Wi-Fi'
+      : type === 'vcard'
+      ? 'Contact'
+      : type === 'upi'
+      ? 'UPI'
+      : type === 'event'
+      ? 'Event'
+      : type === 'geo'
+      ? 'Location'
+      : type === 'chat'
+      ? 'Chat'
+      : 'Text';
+
+  const qrTitle = (() => {
+    switch (type) {
+      case 'upi':
+        return form.upiName.trim() || form.upiVpa.trim() || 'UPI Payment';
+      case 'wifi':
+        return form.wifiSsid.trim() || 'Wi-Fi Network';
+      case 'url':
+        return form.url.trim() || 'Website Link';
+      case 'vcard':
+        return form.vcardFullName.trim() || 'Contact Card';
+      case 'event':
+        return form.eventTitle.trim() || 'Calendar Event';
+      case 'geo':
+        return form.geoLabel.trim() || `${form.geoLat || '0'}, ${form.geoLng || '0'}`;
+      case 'chat':
+        return form.chatPhone.trim() || (chatChannel === 'sms' ? 'SMS Chat' : 'WhatsApp Chat');
+      default:
+        return form.text.trim().slice(0, 40) || 'Text QR';
+    }
+  })();
+
+  const recordQrHistory = (action: string) => {
+    if (!payload) return;
+    addHistoryItem({
+      type: 'qrcode',
+      title: qrTitle,
+      qrType: qrTypeLabel,
+      action,
+      payload,
+      displayValue: payload.length > 64 ? `${payload.slice(0, 61)}...` : payload,
+      toolState: {
+        type,
+        form,
+        wifiSecurity,
+        wifiHidden,
+        chatChannel,
+        shape,
+        fgColor,
+        bgColor,
+      },
+    });
+  };
+
   const handleCopy = async () => {
     if (!payload) return;
     const ok = await copyQrText(payload);
+    recordQrHistory(ok ? 'Copied payload' : 'Created QR');
     showFeedback(ok ? 'Payload copied to clipboard' : 'Could not copy payload');
   };
 
@@ -344,9 +438,14 @@ export default function QrHubTool({ onBack }: { onBack?: () => void }) {
     setBusy(true);
     const result = await shareQrPng(qrRef, 'Share QR code');
     setBusy(false);
-    if (result === 'shared') showFeedback('QR PNG shared');
-    else if (result === 'unavailable') showFeedback('Sharing is not available on this device');
-    else showFeedback('Could not export QR image');
+    if (result === 'shared') {
+      recordQrHistory('Shared PNG');
+      showFeedback('QR PNG shared');
+    } else if (result === 'unavailable') {
+      showFeedback('Sharing is not available on this device');
+    } else {
+      showFeedback('Could not export QR image');
+    }
   };
 
   return (

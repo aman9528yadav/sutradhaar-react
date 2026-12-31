@@ -1,6 +1,7 @@
 import { Stack, ThemeProvider as NavigationThemeProvider, DarkTheme, DefaultTheme } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '../dashboard/theme/ThemeContext';
+import { HistoryProvider } from '../history/HistoryStore';
 
 function RootNavigator() {
   const { isDark, theme } = useTheme();
@@ -30,7 +31,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeProvider initialDark={false}>
-        <RootNavigator />
+        <HistoryProvider>
+          <RootNavigator />
+        </HistoryProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

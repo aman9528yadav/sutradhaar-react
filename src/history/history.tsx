@@ -7,9 +7,9 @@ import {
   ScrollView,
   Modal,
   StyleSheet,
-  StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import Svg, { Path, Line, Circle } from 'react-native-svg';
 import {
   Calculator,
@@ -24,8 +24,6 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Sun,
-  Moon,
   Grid,
   X,
   Wifi,
@@ -37,56 +35,14 @@ import {
   AlertCircle,
   ExternalLink,
 } from 'lucide-react-native';
+import { useTheme } from '../dashboard/theme/ThemeContext';
+import { useHistoryStore } from './HistoryStore';
+import { navigateToHistoryTool } from './restore';
+import type { HistoryItem, HistoryToolType, LapSplit } from './types';
 
-export interface LapSplit {
-  lap: number;
-  split: string;
-  total: string;
-  isBest?: boolean;
-}
-
-export interface HistoryItem {
-  id: string;
-  type: 'calculator' | 'converter' | 'timer' | 'stopwatch' | 'datecalc' | 'qrcode';
-  dateGroup: 'Today' | 'Yesterday' | 'Earlier this week';
-  timestamp: string;
-  starred?: boolean;
-  // calculator
-  label?: string;
-  expression?: string;
-  result?: string;
-  subNote?: string;
-  // converter
-  category?: string;
-  fromUnit?: string;
-  toUnit?: string;
-  fromValue?: string;
-  toValue?: string;
-  rateInfo?: string;
-  // timer
-  presetName?: string;
-  duration?: string;
-  status?: string;
-  // stopwatch
-  sessionName?: string;
-  totalDuration?: string;
-  lapsCount?: number;
-  bestLap?: string;
-  laps?: LapSplit[];
-  // datecalc
-  mode?: string;
-  query?: string;
-  breakdown?: string;
-  // qrcode
-  title?: string;
-  qrType?: 'Wi-Fi' | 'URL' | 'Contact' | string;
-  action?: string;
-  payload?: string;
-  displayValue?: string;
-}
+export type { HistoryItem, LapSplit };
 
 interface HistoryProps {
-  initialItems?: HistoryItem[];
   onReuseInTool?: (item: HistoryItem) => void;
 }
 
@@ -215,9 +171,15 @@ async function copyToClipboardSafe(text: string) {
   }
 }
 
-export default function HistoryScreen({ initialItems = [], onReuseInTool }: HistoryProps) {
-  const [isDark, setIsDark] = useState(false);
-  const [historyItems, setHistoryItems] = useState<HistoryItem[]>(initialItems);
+export default function HistoryScreen({ onReuseInTool }: HistoryProps) {
+  const { isDark } = useTheme();
+  const {
+    items: historyItems,
+    toggleStar,
+    deleteItem,
+    clearByType,
+    clearAll,
+  } = useHistoryStore();
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -327,6 +289,9 @@ export default function HistoryScreen({ initialItems = [], onReuseInTool }: Hist
       case 'qrcode':
         text = item.payload ?? '';
         break;
+      default:
+        text = '';
+        break;
     }
 
     await copyToClipboardSafe(text);
@@ -336,29 +301,25 @@ export default function HistoryScreen({ initialItems = [], onReuseInTool }: Hist
   };
 
   const handleToggleStar = (id: string) => {
-    setHistoryItems((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item;
-        const next = !item.starred;
-        triggerToast(next ? 'Saved to Favorites' : 'Removed from Favorites');
-        return { ...item, starred: next };
-      })
-    );
+    const target = historyItems.find((item) => item.id === id);
+    if (!target) return;
+    toggleStar(id);
+    triggerToast(!target.starred ? 'Saved to Favorites' : 'Removed from Favorites');
   };
 
   const handleDeleteItem = (id: string) => {
-    setHistoryItems((prev) => prev.filter((item) => item.id !== id));
+    deleteItem(id);
     if (selectedDetailItem?.id === id) setSelectedDetailItem(null);
     triggerToast('History entry deleted');
   };
 
   const handleClearAll = () => {
     if (selectedCategory === 'all') {
-      setHistoryItems([]);
+      clearAll();
       triggerToast('All history cleared');
     } else {
       const label = CATEGORIES.find((c) => c.id === selectedCategory)?.label ?? selectedCategory;
-      setHistoryItems((prev) => prev.filter((i) => i.type !== selectedCategory));
+      clearByType(selectedCategory as HistoryToolType);
       triggerToast(`Cleared ${label} history`);
     }
     setShowClearConfirm(false);
@@ -366,14 +327,18 @@ export default function HistoryScreen({ initialItems = [], onReuseInTool }: Hist
 
   const handleReuse = (item: HistoryItem) => {
     setSelectedDetailItem(null);
-    onReuseInTool?.(item);
+    if (onReuseInTool) {
+      onReuseInTool(item);
+    } else {
+      navigateToHistoryTool(item);
+    }
     const toolNames: Record<HistoryItem['type'], string> = {
       calculator: 'Calculator',
       converter: 'Unit Converter',
       timer: 'Timer',
       stopwatch: 'Stopwatch',
       datecalc: 'Date Calculator',
-      qrcode: 'QR Scanner & Studio',
+      qrcode: 'QR Hub',
     };
     triggerToast(`Loaded into ${toolNames[item.type]}`);
   };
@@ -539,7 +504,7 @@ export default function HistoryScreen({ initialItems = [], onReuseInTool }: Hist
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.bg }]} edges={['top', 'bottom']}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: palette.border }]}>
@@ -570,13 +535,6 @@ export default function HistoryScreen({ initialItems = [], onReuseInTool }: Hist
               ]}
             >
               <Star size={16} color="#FBBF24" fill={onlyFavorites ? '#FBBF24' : 'transparent'} />
-            </Pressable>
-
-            <Pressable
-              onPress={() => setIsDark((v) => !v)}
-              style={[styles.iconBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
-            >
-              {isDark ? <Sun size={16} color="#FBBF24" /> : <Moon size={16} color="#334155" />}
             </Pressable>
 
             {historyItems.length > 0 && (

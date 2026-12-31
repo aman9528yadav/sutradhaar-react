@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRestoreHistoryItem } from '../history/restore';
 import { useCalculator } from './usecalculator';
 import { getThemeTokens } from './themeAndMath';
 import { DisplayHeader } from './display header';
@@ -37,6 +38,7 @@ export const CalculatorScreen: React.FC<CalculatorScreenProps> = ({ onBack, isDa
     setDecimalPrecision,
     statusBanner,
     undoPayload,
+    restoreFromHistory,
     mode,
     setMode,
     formula,
@@ -114,6 +116,14 @@ export const CalculatorScreen: React.FC<CalculatorScreenProps> = ({ onBack, isDa
     handleSaveInlineCustomItem,
     handleAddTransaction,
   } = useCalculator();
+
+  const { restoreItem, clearRestore } = useRestoreHistoryItem();
+
+  useEffect(() => {
+    if (!restoreItem) return;
+    restoreFromHistory(restoreItem);
+    clearRestore();
+  }, [restoreItem, clearRestore, restoreFromHistory]);
 
   const isDarkTheme = controlledIsDarkTheme ?? hookIsDarkTheme;
   const theme = controlledIsDarkTheme !== undefined

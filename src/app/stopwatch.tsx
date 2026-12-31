@@ -21,6 +21,8 @@ import {
 } from '../timer/utils/feedback';
 import { useTimerStorage } from '../timer/hooks/useTimerStorage';
 import { useTheme } from '../dashboard/theme/ThemeContext';
+import { useHistoryStore } from '../history/HistoryStore';
+import { useRestoreHistoryItem } from '../history/restore';
 import {
   ArrowLeftIcon,
   VolumeOffIcon,
@@ -33,6 +35,8 @@ import { FullscreenLedDisplay } from '../timer/components/FullscreenLedDisplay';
 
 export default function StopwatchRoute() {
   const { hydrated, savedState, persistState } = useTimerStorage();
+  const { addHistoryItem } = useHistoryStore();
+  const { restoreItem, clearRestore } = useRestoreHistoryItem();
 
   const { isDark: darkMode } = useTheme();
   const [muted, setMuted] = useState(savedState.muted);
@@ -51,6 +55,7 @@ export default function StopwatchRoute() {
   const [preStartCount, setPreStartCount] = useState(0);
 
   const hasLoadedRef = useRef(false);
+  const savedSessionKeyRef = useRef('');
 
   useEffect(() => {
     if (!hydrated || hasLoadedRef.current) return;
@@ -79,6 +84,41 @@ export default function StopwatchRoute() {
   }, [toastMsg]);
 
   useEffect(() => {
+    if (!hydrated || !restoreItem) return;
+    const st = restoreItem.toolState && typeof restoreItem.toolState === 'object' ? restoreItem.toolState : {};
+    const restoredElapsed =
+      typeof st.elapsedMs === 'number' && Number.isFinite(st.elapsedMs) ? Math.max(0, st.elapsedMs) : 0;
+    const restoredLaps = Array.isArray(st.laps)
+      ? (st.laps as LapRecord[]).filter(
+          (lap) =>
+            lap &&
+            typeof lap.id === 'string' &&
+            typeof lap.num === 'number' &&
+            typeof lap.lapMs === 'number' &&
+            typeof lap.splitMs === 'number'
+        )
+      : [];
+    setSwRunning(false);
+    setSwStartTs(null);
+    setSwAccumulatedMs(restoredElapsed);
+    setTickNow(Date.now());
+    setLaps(restoredLaps);
+    setPreStartCount(0);
+    if (st.lapView === 'both' || st.lapView === 'lap' || st.lapView === 'split') {
+      setLapView(st.lapView);
+    }
+    if (typeof st.targetPaceSec === 'number' && Number.isFinite(st.targetPaceSec)) {
+      setTargetPaceSec(Math.max(0, st.targetPaceSec));
+    }
+    if (typeof st.preStartEnabled === 'boolean') {
+      setPreStartEnabled(st.preStartEnabled);
+    }
+    savedSessionKeyRef.current = '';
+    clearRestore();
+    showToast('Loaded stopwatch from history');
+  }, [hydrated, restoreItem, clearRestore]);
+
+  useEffect(() => {
     if (!swRunning && !isFullscreen) return;
     const id = setInterval(() => {
       setTickNow(Date.now());
@@ -90,8 +130,41 @@ export default function StopwatchRoute() {
   const currentLapStartMs = laps.length === 0 ? 0 : laps.reduce((acc, l) => acc + l.lapMs, 0);
   const liveLapMs = elapsedMs - currentLapStartMs;
 
+  const saveStopwatchSession = (finalElapsedMs: number, sessionLaps: LapRecord[]) => {
+    if (finalElapsedMs <= 0 && sessionLaps.length === 0) return;
+    const key = `${Math.round(finalElapsedMs)}:${sessionLaps.length}:${sessionLaps[0]?.id ?? ''}`;
+    if (savedSessionKeyRef.current === key) return;
+    savedSessionKeyRef.current = key;
+
+    const bestMs = sessionLaps.length > 0 ? Math.min(...sessionLaps.map((lap) => lap.lapMs)) : null;
+    const sortedLaps = [...sessionLaps].sort((a, b) => a.num - b.num);
+    addHistoryItem({
+      type: 'stopwatch',
+      sessionName: sessionLaps.length
+        ? `Stopwatch · ${sessionLaps.length} lap${sessionLaps.length === 1 ? '' : 's'}`
+        : 'Stopwatch Session',
+      totalDuration: formatStopwatch(finalElapsedMs).full,
+      lapsCount: sessionLaps.length,
+      bestLap: bestMs !== null ? formatStopwatch(bestMs).full : '—',
+      laps: sortedLaps.map((lap) => ({
+        lap: lap.num,
+        split: formatStopwatch(lap.lapMs).full,
+        total: formatStopwatch(lap.splitMs).full,
+        isBest: bestMs !== null && lap.lapMs === bestMs,
+      })),
+      toolState: {
+        elapsedMs: finalElapsedMs,
+        laps: sessionLaps,
+        lapView,
+        targetPaceSec,
+        preStartEnabled,
+      },
+    });
+  };
+
   const toggleStopwatch = () => {
     if (swRunning) {
+      saveStopwatchSession(elapsedMs, laps);
       setSwAccumulatedMs(elapsedMs);
       setSwRunning(false);
       setSwStartTs(null);
@@ -129,9 +202,12 @@ export default function StopwatchRoute() {
   };
 
   const resetStopwatch = () => {
+    if (swRunning) saveStopwatchSession(elapsedMs, laps);
+    savedSessionKeyRef.current = '';
     setSwRunning(false);
     setSwStartTs(null);
     setSwAccumulatedMs(0);
+    setTickNow(Date.now());
     setLaps([]);
     setPreStartCount(0);
     triggerHaptic('light');

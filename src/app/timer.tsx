@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -25,6 +25,8 @@ import {
 } from '../timer/utils/feedback';
 import { useTimerStorage } from '../timer/hooks/useTimerStorage';
 import { useTheme } from '../dashboard/theme/ThemeContext';
+import { useHistoryStore } from '../history/HistoryStore';
+import { useRestoreHistoryItem } from '../history/restore';
 import {
   ArrowLeftIcon,
   ClockIcon,
@@ -38,6 +40,8 @@ import { FullscreenLedDisplay } from '../timer/components/FullscreenLedDisplay';
 
 export default function TimerRoute() {
   const { hydrated, savedState, persistState } = useTimerStorage();
+  const { addHistoryItem } = useHistoryStore();
+  const { restoreItem, clearRestore } = useRestoreHistoryItem();
 
   const { isDark: darkMode } = useTheme();
   const [muted, setMuted] = useState(savedState.muted);
@@ -121,6 +125,47 @@ export default function TimerRoute() {
   }, [toastMsg]);
 
   useEffect(() => {
+    if (!hydrated || !restoreItem) return;
+    const st = restoreItem.toolState && typeof restoreItem.toolState === 'object' ? restoreItem.toolState : {};
+    const asNum = (value: unknown, fallback: number): number =>
+      typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+    const parseDuration = (text: unknown, fallback: number): number => {
+      const parts = String(text || '').split(':').map((part) => Number(part));
+      if (parts.length === 3 && parts.every(Number.isFinite)) {
+        return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      }
+      return fallback;
+    };
+    const fallbackDuration = parseDuration(restoreItem.duration, baseDurationSec);
+    const nextStyle: TimerStyle = st.timerStyle === 'sequence' ? 'sequence' : 'single';
+    const restoredStages =
+      Array.isArray(st.stages) && st.stages.length > 0
+        ? (st.stages as TimerStage[]).filter(
+            (stage) => stage && typeof stage.name === 'string' && typeof stage.durationSec === 'number'
+          )
+        : stages;
+    const nextStages = restoredStages.length > 0 ? restoredStages : stages;
+    const nextDuration = asNum(st.baseDurationSec, fallbackDuration);
+    const nextRounds = Math.max(1, Math.round(asNum(st.sequenceRounds, 1)));
+    const nextLabel = typeof st.timerLabel === 'string' && st.timerLabel ? st.timerLabel : restoreItem.presetName || timerLabel;
+
+    setTimerStyle(nextStyle);
+    setTimerLabel(nextLabel);
+    setBaseDurationSec(nextDuration);
+    setStages(nextStages);
+    setSequenceRounds(nextRounds);
+    setStageIndex(0);
+    setCurrentRound(1);
+    setRepeatLoop(false);
+    setTimerRunning(false);
+    setTimerEndTs(null);
+    setTimerDoneAlert(false);
+    setPausedRemainingMs((nextStyle === 'sequence' ? nextStages[0].durationSec : nextDuration) * 1000);
+    clearRestore();
+    showToast('Loaded timer from history');
+  }, [hydrated, restoreItem, clearRestore]);
+
+  useEffect(() => {
     if (!timerRunning && !isFullscreen) return;
     const id = setInterval(() => {
       setTickNow(Date.now());
@@ -150,6 +195,29 @@ export default function TimerRoute() {
       playCountdownTick(muted);
     }
   }, [timerRunning, remainingWholeSec, muted]);
+
+  const recordTimerCompletion = useCallback(() => {
+    const totalDurationSec =
+      timerStyle === 'sequence'
+        ? stages.reduce((sum, stage) => sum + stage.durationSec, 0) * Math.max(1, sequenceRounds)
+        : baseDurationSec;
+    addHistoryItem({
+      type: 'timer',
+      presetName:
+        timerStyle === 'sequence'
+          ? `Sequence · ${stages.length} stage${stages.length === 1 ? '' : 's'}`
+          : timerLabel || 'Timer',
+      duration: formatCountdown(totalDurationSec),
+      status: 'Completed',
+      toolState: {
+        timerLabel,
+        baseDurationSec,
+        timerStyle,
+        stages,
+        sequenceRounds,
+      },
+    });
+  }, [addHistoryItem, timerStyle, stages, sequenceRounds, baseDurationSec, timerLabel]);
 
   useEffect(() => {
     if (!timerRunning || !timerEndTs || tickNow < timerEndTs) return;
@@ -184,6 +252,7 @@ export default function TimerRoute() {
             setTimerRunning(false);
             setTimerEndTs(null);
             setTimerDoneAlert(true);
+            recordTimerCompletion();
             speakCue('Timer sequence finished', voiceAnnounce);
           }
         }
@@ -195,6 +264,7 @@ export default function TimerRoute() {
           setTimerRunning(false);
           setTimerEndTs(null);
           setTimerDoneAlert(true);
+          recordTimerCompletion();
           speakCue('Timer finished', voiceAnnounce);
         }
       }
@@ -215,6 +285,7 @@ export default function TimerRoute() {
     sequenceRounds,
     repeatLoop,
     baseDurationSec,
+    recordTimerCompletion,
   ]);
 
   const toggleTimer = () => {

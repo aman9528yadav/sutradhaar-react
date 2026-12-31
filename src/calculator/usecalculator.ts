@@ -25,6 +25,8 @@ import {
   safeReadStorage,
   safeWriteStorage,
 } from './themeAndMath';
+import { useHistoryStore } from '../history/HistoryStore';
+import type { HistoryItem as SharedHistoryItem } from '../history/types';
 
 interface SavedPrefs {
   isDarkTheme?: boolean;
@@ -40,6 +42,7 @@ interface SavedPrefs {
 }
 
 export function useCalculator() {
+  const { addHistoryItem } = useHistoryStore();
   const [hydrated, setHydrated] = useState(false);
 
   // Theme & Preferences
@@ -344,7 +347,50 @@ export function useCalculator() {
       },
       ...prev.slice(0, 49),
     ]);
-  }, []);
+    addHistoryItem({
+      type: 'calculator',
+      label: mode === 'programmer' ? 'Programmer' : mode === 'scientific' ? 'Scientific' : 'Standard',
+      expression: exprStr,
+      result: resStr,
+      subNote: tagBadge || undefined,
+      toolState: {
+        mode,
+        angleUnit,
+        decimalPrecision,
+        progBase,
+        formula: exprStr,
+        result: resStr,
+      },
+    });
+  }, [addHistoryItem, mode, angleUnit, decimalPrecision, progBase]);
+
+  const restoreFromHistory = useCallback(
+    (item: SharedHistoryItem) => {
+      const st = (item.toolState ?? {}) as Record<string, unknown>;
+      const restoredMode = st.mode;
+      if (restoredMode === 'standard' || restoredMode === 'scientific' || restoredMode === 'programmer') {
+        setMode(restoredMode);
+      }
+      if (st.angleUnit === 'DEG' || st.angleUnit === 'RAD') {
+        setAngleUnit(st.angleUnit);
+      }
+      if (typeof st.decimalPrecision === 'string') {
+        setDecimalPrecision(st.decimalPrecision);
+      }
+      if (st.progBase === 'HEX' || st.progBase === 'DEC' || st.progBase === 'OCT' || st.progBase === 'BIN') {
+        setProgBase(st.progBase);
+      }
+      const restoredFormula =
+        typeof st.formula === 'string' && st.formula
+          ? st.formula
+          : item.expression || item.result || '0';
+      setFormula(restoredFormula);
+      setCursorPos(null);
+      setJustEvaluated(false);
+      showToast('Loaded calculation from history');
+    },
+    [showToast]
+  );
 
   const togglePinHistoryItem = useCallback(
     (id: string) => {
@@ -966,6 +1012,7 @@ export function useCalculator() {
     undoPayload,
     handleUndoAction,
     showToast,
+    restoreFromHistory,
     mode,
     setMode,
     formula,

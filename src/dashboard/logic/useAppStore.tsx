@@ -171,7 +171,27 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         router.push('/qr');
         return;
       }
-      if (found.id === 'calculator') setCalcLaunchCount((c) => c + 1);
+      if (found.id === 'calculator') {
+        setCalcLaunchCount((c) => c + 1);
+        router.push('/calculator');
+        return;
+      }
+      if (found.id === 'datecalc') {
+        router.push('/datecalc');
+        return;
+      }
+      if (found.id === 'history') {
+        router.push('/history');
+        return;
+      }
+      if (found.id === 'vault') {
+        router.push('/vault');
+        return;
+      }
+      if (found.id === 'discount' || found.id === 'emi' || found.id === 'split') {
+        router.push({ pathname: '/pocket', params: { tab: found.id } });
+        return;
+      }
       setActiveTool(found);
       logActivity(found.id, customLabel || `Launched ${found.name}`, found.category);
       onLaunchTool?.(found.id, found);

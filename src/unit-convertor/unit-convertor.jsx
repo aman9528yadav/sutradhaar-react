@@ -18,6 +18,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { useHistoryStore } from '../history/HistoryStore';
+import { useRestoreHistoryItem } from '../history/restore';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -1265,6 +1267,9 @@ function parseNaturalLanguageConversion(queryStr, customUnitsByCat = {}) {
  * @param {{ onBack?: () => void, isDark?: boolean }} props
  */
 export default function App({ onBack, isDark } = {}) {
+  const { addHistoryItem } = useHistoryStore();
+  const { restoreItem, clearRestore } = useRestoreHistoryItem();
+
   // Theme State
   const [palette, setPalette] = useState('emerald');
   const darkTheme = Boolean(isDark);
@@ -1358,6 +1363,37 @@ export default function App({ onBack, isDark } = {}) {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToastMessage(null), 2200);
   }, []);
+
+  useEffect(() => {
+    if (!restoreItem) return;
+    const st = (restoreItem.toolState ?? {}) && typeof restoreItem.toolState === 'object' ? restoreItem.toolState : {};
+    const asString = (key, fallback) => (typeof st[key] === 'string' && st[key] ? st[key] : fallback);
+    const matchedCategory = CATEGORIES.find(
+      (c) => c.id === st.category || c.name === restoreItem.category || c.id === restoreItem.category
+    );
+    const nextCategory = matchedCategory ? matchedCategory.id : 'length';
+    const fallbackUnits = UNITS_DATA[nextCategory] || [];
+    setCategory(nextCategory);
+    const fromFallback = fallbackUnits.find((u) => u.symbol === restoreItem.fromUnit)?.id || fallbackUnits[0]?.id || 'm';
+    const toFallback = fallbackUnits.find((u) => u.symbol === restoreItem.toUnit)?.id || fallbackUnits[1]?.id || fallbackUnits[0]?.id || 'km';
+    setFromUnitId(asString('fromUnitId', fromFallback));
+    setToUnitId(asString('toUnitId', toFallback));
+    setRawInput(asString('rawInput', restoreItem.fromValue || '1'));
+    setToRawInput(asString('toRawInput', restoreItem.toValue || ''));
+    setActiveSide(asString('activeSide', 'from'));
+    setCompoundMode(st.compoundMode === true);
+    setCompMajor(asString('compMajor', '5'));
+    setCompMinor(asString('compMinor', '9'));
+    if (typeof st.system === 'string' && SYSTEMS.some((s) => s.id === st.system)) setSystem(st.system);
+    if (typeof st.indianState === 'string' && INDIAN_STATES.some((s) => s.id === st.indianState)) setIndianState(st.indianState);
+    if (typeof st.currencyBase === 'string') setCurrencyBase(st.currencyBase);
+    if (typeof st.palette === 'string' && THEME_PALETTES.some((p) => p.id === st.palette)) setPalette(st.palette);
+    if (typeof st.precision === 'string') setPrecision(st.precision);
+    if (typeof st.numberLocale === 'string') setNumberLocale(st.numberLocale);
+    if (typeof st.scientificMode === 'boolean') setScientificMode(st.scientificMode);
+    clearRestore();
+    triggerToast('Loaded conversion from history');
+  }, [restoreItem, clearRestore, triggerToast]);
 
   const copyToClipboard = (text, label = 'Copied to clipboard') => {
     triggerHaptic(10);
@@ -1677,6 +1713,34 @@ export default function App({ onBack, isDark } = {}) {
       { key: entryKey, fromVal: cleanFrom, fromSymbol: fromUnit.symbol, toVal: displayToStr, toName: toUnit.name, toSymbol: toUnit.symbol, category, fromId: fromUnit.id, toId: toUnit.id },
       ...prev.filter((item) => item.key !== entryKey),
     ].slice(0, 10));
+    addHistoryItem({
+      type: 'converter',
+      category: ActiveCategoryObj.name,
+      fromValue: cleanFrom,
+      toValue: displayToStr,
+      fromUnit: fromUnit.symbol,
+      toUnit: toUnit.symbol,
+      rateInfo: formulaText,
+      label: `${cleanFrom} ${fromUnit.symbol} = ${displayToStr} ${toUnit.symbol}`,
+      toolState: {
+        category,
+        fromUnitId: fromUnit.id,
+        toUnitId: toUnit.id,
+        rawInput,
+        toRawInput,
+        activeSide,
+        compoundMode,
+        compMajor,
+        compMinor,
+        system,
+        indianState,
+        currencyBase,
+        palette,
+        precision,
+        numberLocale,
+        scientificMode,
+      },
+    });
     triggerToast('Saved to recent history');
   };
 
