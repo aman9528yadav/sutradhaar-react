@@ -131,7 +131,7 @@ export const QuickAppsWidget: React.FC<{ store: AppStore }> = ({ store }) => {
       {store.isCustomizingQuickApps && (
         <View style={{ borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10, gap: 8 }}>
           <View style={styles.rowBetween}>
-            <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>TAP TO PIN / UNPIN (MAX 7)</Text>
+            <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>TAP TO PIN / UNPIN (MAX 8)</Text>
             <Pressable onPress={store.resetPinnedTools} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <RotateCcw size={10} color={theme.skyText} />
               <Text style={monoText({ fontSize: 9, color: theme.skyText })}>Reset</Text>

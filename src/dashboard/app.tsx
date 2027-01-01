@@ -228,7 +228,7 @@ const DashboardShell: React.FC = () => {
                     style={styles.toolGridCell}
                     contentStyle={styles.toolTile}
                   >
-                    <SquircleIcon colors={TOOL_GRADIENTS[tool.id]} size={48} radius={16}>
+                    <SquircleIcon colors={TOOL_GRADIENTS[tool.id] || ['#64748B', '#334155']} size={48} radius={16}>
                       <Icon size={24} color="#FFFFFF" />
                     </SquircleIcon>
                     <Text numberOfLines={2} style={[styles.toolName, { color: theme.text, textAlign: 'center', lineHeight: 14 }]}>

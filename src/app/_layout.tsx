@@ -1,6 +1,7 @@
 import { Platform, StatusBar as RNStatusBar, View } from 'react-native';
 import { Stack, ThemeProvider as NavigationThemeProvider, DarkTheme, DefaultTheme } from 'expo-router';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider, useTheme } from '../dashboard/theme/ThemeContext';
 import { HistoryProvider } from '../history/HistoryStore';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -61,16 +62,18 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <ThemeProvider initialDark={false}>
-        <HistoryProvider>
-          <ErrorBoundary onError={(error, errorInfo) => {
-            console.error('[Root ErrorBoundary]', error, errorInfo);
-          }}>
-            <RootNavigator />
-          </ErrorBoundary>
-        </HistoryProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider initialDark={false}>
+          <HistoryProvider>
+            <ErrorBoundary onError={(error, errorInfo) => {
+              console.error('[Root ErrorBoundary]', error, errorInfo);
+            }}>
+              <RootNavigator />
+            </ErrorBoundary>
+          </HistoryProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

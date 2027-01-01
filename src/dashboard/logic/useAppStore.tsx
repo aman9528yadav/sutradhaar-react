@@ -97,7 +97,11 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         const raw = await AsyncStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.pinnedIds)) setPinnedIds(parsed.pinnedIds);
+          if (Array.isArray(parsed.pinnedIds)) {
+          const next = parsed.pinnedIds.filter((id: unknown) => typeof id === 'string');
+          if (!next.includes('docvault')) next.push('docvault');
+          setPinnedIds(next.slice(0, 8));
+        }
           if (Array.isArray(parsed.widgetConfig)) setWidgetConfig(parsed.widgetConfig);
           if (typeof parsed.isCompactDensity === 'boolean') setIsCompactDensity(parsed.isCompactDensity);
         }
@@ -183,6 +187,10 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         router.push('/vault');
         return;
       }
+      if (found.id === 'docvault') {
+        router.push('/docvault');
+        return;
+      }
       if (found.id === 'habit') {
         router.push('/habit');
         return;
@@ -216,7 +224,7 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
           }
           return prev.filter((item) => item !== id);
         }
-        if (prev.length >= 7) {
+        if (prev.length >= 8) {
           triggerToast('Max 7 Quick Apps allowed — unpin one first', '⚠️');
           return prev;
         }
