@@ -22,7 +22,8 @@ import * as Clipboard from 'expo-clipboard';
 import * as Crypto from 'expo-crypto';
 import { useTheme } from '../dashboard/theme/ThemeContext';
 import { styles } from './styles';
-import { AllNotesScreen, NoteEditorScreen } from './components/NoteScreens';
+import { AllNotesScreen } from './components/AllNotesScreen';
+import { NoteEditorScreen } from './components/NoteEditorScreen';
 import {
   FileText,
   Lock,

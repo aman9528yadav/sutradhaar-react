@@ -42,7 +42,10 @@ import {
   Check,
 } from 'lucide-react-native';
 import { styles } from '../styles';
-import { STATE_DISTRICTS, SelectChipRow, formatRateValue, formatINR, copyToClipboardSafe, readStorage, writeStorage, STORAGE_KEYS, type MandiRecord } from '../mandi';
+import { STATE_DISTRICTS, STORAGE_KEYS } from '../constants';
+import type { MandiRecord } from '../types';
+import { copyToClipboardSafe, formatINR, formatRateValue, readStorage, writeStorage } from '../utils';
+import { SelectChipRow } from './SelectChipRow';
 
 export function MandiCompareTabView({
   ui,
