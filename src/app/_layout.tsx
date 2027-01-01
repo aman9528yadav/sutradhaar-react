@@ -51,6 +51,7 @@ function RootNavigator() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: theme.screenBg },
+            animation: 'fade',
           }}
         />
       </View>

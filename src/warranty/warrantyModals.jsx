@@ -63,6 +63,7 @@ import {
   getItemIcon,
   getTheme,
 } from './warrantyData';
+import { styles } from './warrantyStyles';
 import { StatusBadge } from './warrantyComponents';
 
 export function WarrantyDetailModal({ visible, item, theme, copiedSerialId, onEvent }) {

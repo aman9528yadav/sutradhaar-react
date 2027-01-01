@@ -17,6 +17,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useTheme } from '../../dashboard/theme/ThemeContext';
 import {
   Building2,
@@ -256,6 +257,8 @@ export function LedgerEntryModal({
   const [billNo, setBillNo] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [syncCashbook, setSyncCashbook] = useState(true);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showDuePicker, setShowDuePicker] = useState(false);
 
   useEffect(() => {
     setPartyId(editingEntry?.partyId || initialPartyId || parties[0]?.id || '');
@@ -271,6 +274,13 @@ export function LedgerEntryModal({
 
   const selectedParty = parties.find((p) => p.id === partyId);
   const isCustomer = (selectedParty?.type || 'customer') === 'customer';
+
+  const parseDate = (v: string) => {
+    const p = (v || '').split('-').map(Number);
+    if (p.length === 3 && !p.some((n) => Number.isNaN(n))) return new Date(p[0], p[1] - 1, p[2]);
+    return new Date();
+  };
+  const fmtDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
   return (
     <ModalShell
@@ -329,21 +339,56 @@ export function LedgerEntryModal({
         />
       </View>
       <View style={styles.rowGap8}>
-        <TextInput
-          value={date}
-          onChangeText={setDate}
-          placeholder="YYYY-MM-DD"
-          placeholderTextColor={pal.muted}
-          style={[styles.input, styles.flex1, { backgroundColor: pal.inputBg, borderColor: pal.border, color: pal.text }]}
-        />
-        <TextInput
-          value={dueDate}
-          onChangeText={setDueDate}
-          placeholder="Due YYYY-MM-DD"
-          placeholderTextColor={pal.muted}
-          style={[styles.input, styles.flex1, { backgroundColor: pal.inputBg, borderColor: pal.border, color: pal.text }]}
-        />
+        <TouchableOpacity
+          onPress={() => setShowDatePicker(true)}
+          style={[styles.input, styles.flex1, { backgroundColor: pal.inputBg, borderColor: pal.border, justifyContent: 'center' }]}
+        >
+          <Text style={{ color: date ? pal.text : pal.muted, fontSize: 13 }}>{date || 'Date'}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setShowDuePicker(true)}
+          style={[styles.input, styles.flex1, { backgroundColor: pal.inputBg, borderColor: pal.border, justifyContent: 'center' }]}
+        >
+          <Text style={{ color: dueDate ? pal.text : pal.muted, fontSize: 13 }}>{dueDate || 'Due date (optional)'}</Text>
+        </TouchableOpacity>
       </View>
+      {showDatePicker && (
+        <DateTimePicker
+          value={parseDate(date)}
+          mode="date"
+          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+          onChange={(_e: any, selected?: Date) => {
+            if (Platform.OS === 'android') setShowDatePicker(false);
+            if (selected) setDate(fmtDate(selected));
+          }}
+        />
+      )}
+      {showDatePicker && Platform.OS === 'ios' && (
+        <TouchableOpacity onPress={() => setShowDatePicker(false)} style={[styles.modePill, { alignSelf: 'flex-end', backgroundColor: pal.emeraldDark, borderColor: pal.emeraldDark, marginBottom: 8 }]}>
+          <Text style={[styles.chipText, { color: '#fff' }]}>Done</Text>
+        </TouchableOpacity>
+      )}
+      {showDuePicker && (
+        <DateTimePicker
+          value={parseDate(dueDate || date)}
+          mode="date"
+          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+          onChange={(_e: any, selected?: Date) => {
+            if (Platform.OS === 'android') setShowDuePicker(false);
+            if (selected) setDueDate(fmtDate(selected));
+          }}
+        />
+      )}
+      {showDuePicker && Platform.OS === 'ios' && (
+        <View style={[styles.rowGap8, { justifyContent: 'flex-end', marginBottom: 8 }]}>
+          <TouchableOpacity onPress={() => { setDueDate(''); setShowDuePicker(false); }} style={[styles.modePill, { backgroundColor: pal.inputBg, borderColor: pal.border }]}>
+            <Text style={[styles.chipText, { color: pal.text }]}>Clear</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => setShowDuePicker(false)} style={[styles.modePill, { backgroundColor: pal.emeraldDark, borderColor: pal.emeraldDark }]}>
+            <Text style={[styles.chipText, { color: '#fff' }]}>Done</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <View style={[styles.rowGap8, { marginBottom: 10 }]}>
         {(['Cash', 'UPI', 'Bank', 'Cheque'] as PaymentMode[]).map((m) => (
@@ -431,6 +476,13 @@ export function CashbookModal({
   const [note, setNote] = useState('');
   const [date, setDate] = useState(todayStr());
   const [mode, setMode] = useState<PaymentMode>('Cash');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const parseDate = (v: string) => {
+    const p = (v || '').split('-').map(Number);
+    if (p.length === 3 && !p.some((n) => Number.isNaN(n))) return new Date(p[0], p[1] - 1, p[2]);
+    return new Date();
+  };
+  const fmtDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
   useEffect(() => {
     setCategory(type === 'in' ? 'Counter Sales' : 'Shop Expense');
@@ -480,14 +532,29 @@ export function CashbookModal({
           placeholderTextColor={pal.muted}
           style={[styles.input, styles.flex1, { backgroundColor: pal.inputBg, borderColor: pal.border, color: pal.text }]}
         />
-        <TextInput
-          value={date}
-          onChangeText={setDate}
-          placeholder="YYYY-MM-DD"
-          placeholderTextColor={pal.muted}
-          style={[styles.input, styles.flex1, { backgroundColor: pal.inputBg, borderColor: pal.border, color: pal.text }]}
-        />
+        <TouchableOpacity
+          onPress={() => setShowDatePicker(true)}
+          style={[styles.input, styles.flex1, { backgroundColor: pal.inputBg, borderColor: pal.border, justifyContent: 'center' }]}
+        >
+          <Text style={{ color: date ? pal.text : pal.muted, fontSize: 13 }}>{date || 'Date'}</Text>
+        </TouchableOpacity>
       </View>
+      {showDatePicker && (
+        <DateTimePicker
+          value={parseDate(date)}
+          mode="date"
+          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+          onChange={(_e: any, selected?: Date) => {
+            if (Platform.OS === 'android') setShowDatePicker(false);
+            if (selected) setDate(fmtDate(selected));
+          }}
+        />
+      )}
+      {showDatePicker && Platform.OS === 'ios' && (
+        <TouchableOpacity onPress={() => setShowDatePicker(false)} style={[styles.modePill, { alignSelf: 'flex-end', backgroundColor: pal.emeraldDark, borderColor: pal.emeraldDark, marginBottom: 8 }]}>
+          <Text style={[styles.chipText, { color: '#fff' }]}>Done</Text>
+        </TouchableOpacity>
+      )}
       <View style={[styles.rowGap8, { marginBottom: 12 }]}>
         {(['Cash', 'UPI', 'Bank', 'Cheque'] as PaymentMode[]).map((m) => (
           <TouchableOpacity

@@ -47,23 +47,32 @@ export const NotificationsSheet: React.FC<{ store: AppStore }> = ({ store }) => 
 
   return (
     <View style={styles.sheetBackdrop}>
-      <Pressable style={styles.sheetClose} onPress={() => store.showNotifications && null} />
+      <Pressable style={styles.sheetClose} onPress={() => store.setShowNotifications(false)} />
       <View style={[styles.sheet, { backgroundColor: theme.screenBg, borderColor: theme.border }]}>
-        <Text style={[styles.sheetTitle, { color: theme.text }]}>Notifications ({notifs.length})</Text>
-        {notifs.map((n: { id: string; tag: string; title: string; desc: string }) => {
-          const colors = tagColors[n.tag] || { bg: theme.surfaceSubtle, text: theme.text };
-          return (
-            <Pressable key={n.id} onPress={() => store.dismissNotification(n.id)} style={styles.notifRow}>
-              <View style={[styles.notifTag, { backgroundColor: colors.bg }]}>
-                <Text style={monoText({ fontSize: 8, color: colors.text })}>{n.tag}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.notifTitle, { color: theme.text }]}>{n.title}</Text>
-                <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>{n.desc}</Text>
-              </View>
-            </Pressable>
-          );
-        })}
+        <View style={styles.sheetHeader}>
+          <Text style={[styles.sheetTitle, { color: theme.text }]}>Notifications ({notifs.length})</Text>
+          <Pressable onPress={() => store.setShowNotifications(false)}>
+            <Text style={monoText({ fontSize: 10, color: theme.textMuted })}>Close</Text>
+          </Pressable>
+        </View>
+        {notifs.length === 0 ? (
+          <Text style={monoText({ fontSize: 11, color: theme.textMuted })}>No notifications right now.</Text>
+        ) : (
+          notifs.map((n: { id: string; tag: string; title: string; desc: string }) => {
+            const colors = tagColors[n.tag] || { bg: theme.surfaceSubtle, text: theme.text };
+            return (
+              <Pressable key={n.id} onPress={() => store.dismissNotification(n.id)} style={[styles.notifRow, { borderBottomColor: theme.border }]}>
+                <View style={[styles.notifTag, { backgroundColor: colors.bg }]}>
+                  <Text style={monoText({ fontSize: 8, color: colors.text })}>{n.tag}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.notifTitle, { color: theme.text }]}>{n.title}</Text>
+                  <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>{n.desc}</Text>
+                </View>
+              </Pressable>
+            );
+          })
+        )}
       </View>
     </View>
   );
@@ -87,15 +96,20 @@ const styles = StyleSheet.create({
   toastRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   toastMsg: { fontFamily: FONTS.sansBold, fontSize: 11 },
   sheetBackdrop: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
     zIndex: 200,
   },
   sheetClose: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  sheet: { padding: 16, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
-  sheetTitle: { fontFamily: FONTS.sansExtraBold, fontSize: 16, marginBottom: 4 },
-  notifRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
+  sheet: { padding: 16, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1 },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  sheetTitle: { fontFamily: FONTS.sansExtraBold, fontSize: 16 },
+  notifRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1 },
   notifTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   notifTitle: { fontFamily: FONTS.sansBold, fontSize: 12 },
 });
