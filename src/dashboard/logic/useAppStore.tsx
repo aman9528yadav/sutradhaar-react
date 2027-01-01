@@ -99,7 +99,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.pinnedIds)) {
           const next = parsed.pinnedIds.filter((id: unknown) => typeof id === 'string');
-          if (!next.includes('docvault')) next.push('docvault');
           setPinnedIds(next.slice(0, 8));
         }
           if (Array.isArray(parsed.widgetConfig)) setWidgetConfig(parsed.widgetConfig);
@@ -185,10 +184,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
       }
       if (found.id === 'vault') {
         router.push('/vault');
-        return;
-      }
-      if (found.id === 'docvault') {
-        router.push('/docvault');
         return;
       }
       if (found.id === 'habit') {

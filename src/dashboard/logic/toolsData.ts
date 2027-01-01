@@ -11,7 +11,6 @@ import {
   Percent,
   Tag,
   Users,
-  FolderLock,
   ShieldCheck,
   Sprout,
   QrCode,
@@ -52,7 +51,6 @@ export const ALL_TOOLS: ToolItem[] = [
   { id: 'notes', name: 'Notes', category: 'Productivity', component: 'NotesTool', icon: FileText },
   { id: 'habit', name: 'Habit Hub', category: 'Productivity', component: 'HabitTool', icon: ListChecks },
   { id: 'todo', name: 'Todo', category: 'Productivity', component: 'TodoTool', icon: ListTodo },
-  { id: 'docvault', name: 'Doc Vault', category: 'Utilities', component: 'DocVaultTool', icon: FolderLock },
 ];
 
 export const DEFAULT_PINNED_IDS = [
