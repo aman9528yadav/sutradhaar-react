@@ -174,7 +174,7 @@ export default function RootLayout() {
               {shieldActive && (
                 <View
                   style={[
-                    StyleSheet.absoluteFillObject,
+                    StyleSheet.absoluteFill,
                     {
                       backgroundColor: '#000000',
                       alignItems: 'center',

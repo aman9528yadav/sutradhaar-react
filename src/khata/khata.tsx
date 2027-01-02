@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../dashboard/theme/ThemeContext';
+import { loadBudgetState, addBudgetTransactionFromKhata } from '../budget/budgetSync';
 import {
   Building2,
   Users,
@@ -95,6 +96,7 @@ export interface CashbookEntry {
   time: string;
   mode: PaymentMode;
   partyName?: string;
+  budgetAccountId?: string;
 }
 
 export interface BusinessProfile {
@@ -237,6 +239,24 @@ export default function App() {
   const [showStaffModal, setShowStaffModal] = useState(false);
   const [reportPeriod, setReportPeriod] = useState<'all' | '7d' | '30d'>('30d');
   const [cashFilterMode, setCashFilterMode] = useState<'all' | PaymentMode>('all');
+  const [budgetAccounts, setBudgetAccounts] = useState<{ id: string; name: string; type: string }[]>([]);
+
+  useEffect(() => {
+    let on = true;
+    loadBudgetState().then((s) => {
+      if (on) setBudgetAccounts((s.accounts || []).map((a: any) => ({ id: a.id, name: a.name, type: a.type || 'Account' })));
+    }).catch(() => { if (on) setBudgetAccounts([]); });
+    return () => { on = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!showCashModal && !entryModalConfig.open) return;
+    let on = true;
+    loadBudgetState().then((s) => {
+      if (on) setBudgetAccounts((s.accounts || []).map((a: any) => ({ id: a.id, name: a.name, type: a.type || 'Account' })));
+    }).catch(() => { if (on) setBudgetAccounts([]); });
+    return () => { on = false; };
+  }, [showCashModal, entryModalConfig.open]);
 
   // Undo & Toasts
   const [deletedSnapshot, setDeletedSnapshot] = useState<{
@@ -422,7 +442,7 @@ export default function App() {
     pushToast('Party removed', 'warning');
   };
 
-  const handleSaveLedgerEntry = (
+  const handleSaveLedgerEntry = async (
     payload: {
       partyId: string;
       type: EntryType;
@@ -433,6 +453,7 @@ export default function App() {
       billNo?: string;
       dueDate?: string;
       syncCashbook?: boolean;
+      budgetAccountId?: string;
     },
     editingId?: string
   ) => {
@@ -481,13 +502,27 @@ export default function App() {
           type: isCashIn ? 'in' : 'out',
           amount: payload.amount,
           category: party.type === 'customer' ? 'Party Collection' : 'Supplier Payment',
-          note: `${party.name}${payload.note ? ` — ${payload.note}` : ''}`,
+          note: `${party.name}${payload.note ? ` - ${payload.note}` : ''}`,
           date: payload.date,
           time: nowTimeStr(),
           mode: payload.mode,
           partyName: party.name,
+          budgetAccountId: payload.budgetAccountId || undefined,
         };
         setCashbook((prev) => [cbItem, ...prev]);
+        if (payload.budgetAccountId) {
+          try {
+            await addBudgetTransactionFromKhata({
+              type: isCashIn ? 'income' : 'expense',
+              amount: payload.amount,
+              accountId: payload.budgetAccountId,
+              date: payload.date,
+              note: `${party.name}${payload.note ? ` - ${payload.note}` : ''}`,
+              partyName: party.name,
+              paymentMethod: payload.mode,
+            });
+          } catch {}
+        }
       }
       pushToast(`${formatINR(payload.amount)} recorded for ${party?.name || 'Party'}`);
     }
@@ -500,7 +535,7 @@ export default function App() {
     pushToast('Entry deleted', 'warning');
   };
 
-  const handleAddCashEntry = (data: {
+  const handleAddCashEntry = async (data: {
     type: 'in' | 'out';
     amount: number;
     category: string;
@@ -508,16 +543,34 @@ export default function App() {
     date: string;
     mode: PaymentMode;
     partyName?: string;
+    budgetAccountId?: string;
   }) => {
+    const partyName = data.partyName?.trim() || undefined;
     const item: CashbookEntry = {
       id: `c-${Date.now()}`,
       ...data,
+      partyName,
+      budgetAccountId: data.budgetAccountId || undefined,
       note: data.note.trim() || data.category,
       time: nowTimeStr(),
     };
     setCashbook((prev) => [item, ...prev]);
     setShowCashModal(null);
-    pushToast(`${data.type === 'in' ? 'Cash In' : 'Cash Out'} of ${formatINR(data.amount)} saved`);
+    let linked = false;
+    if (data.budgetAccountId) {
+      try {
+        linked = await addBudgetTransactionFromKhata({
+          type: data.type === 'in' ? 'income' : 'expense',
+          amount: data.amount,
+          accountId: data.budgetAccountId,
+          date: data.date,
+          note: data.note.trim() || data.category,
+          partyName,
+          paymentMethod: data.mode,
+        });
+      } catch {}
+    }
+    pushToast(`${data.type === 'in' ? 'Cash In' : 'Cash Out'} of ${formatINR(data.amount)} saved${linked ? ' & synced to Budget' : ''}`);
   };
 
   const handleDeleteCashEntry = (id: string) => {
@@ -649,6 +702,7 @@ export default function App() {
         initialType={entryModalConfig.type}
         editingEntry={entryModalConfig.editingEntry || null}
         defaultReminderDays={business.defaultReminderDays}
+        budgetAccounts={budgetAccounts}
         onClose={() =>
           setEntryModalConfig({ open: false, partyId: '', type: 'gave', editingEntry: null })
         }
@@ -664,6 +718,8 @@ export default function App() {
         visible={!!showCashModal}
         isDark={isDark}
         type={showCashModal || 'in'}
+        budgetAccounts={budgetAccounts}
+        parties={parties}
         onClose={() => setShowCashModal(null)}
         onSave={handleAddCashEntry}
       />
@@ -1267,11 +1323,18 @@ export default function App() {
                         <ArrowUpRight size={16} color={pal.rose} />
                       )}
                     </View>
-                    <View>
+                    <View style={{ flex: 1 }}>
                       <Text style={[styles.partyName, { color: pal.text }]}>{item.note}</Text>
                       <Text style={[styles.partyMeta, { color: pal.muted }]}>
                         {item.category} • {formatShortDate(item.date)} • {item.mode}
                       </Text>
+                      {(item.partyName || item.budgetAccountId) && (
+                        <Text style={[styles.partyMeta, { color: pal.muted, marginTop: 2 }]} numberOfLines={1}>
+                          {item.partyName ? `Customer: ${item.partyName}` : ''}
+                          {item.partyName && item.budgetAccountId ? ' • ' : ''}
+                          {item.budgetAccountId ? (() => { const a = budgetAccounts.find((x) => x.id === item.budgetAccountId); return a ? `Account: ${a.name} (${a.type})` : 'Account: linked'; })() : ''}
+                        </Text>
+                      )}
                     </View>
                   </View>
                   <View style={styles.rowRight}>

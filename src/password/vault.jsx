@@ -9,6 +9,8 @@ import {
   StyleSheet,
   Platform,
   KeyboardAvoidingView,
+  Pressable,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -91,6 +93,52 @@ function CategoryBadge({ category, size = 'md' }) {
   );
 }
 
+function HoldToDeleteButton({ onConfirm, styles, t }) {
+  const [progress] = useState(() => new Animated.Value(0));
+  const animRef = useRef(null);
+  const doneRef = useRef(false);
+
+  useEffect(() => () => { animRef.current?.stop(); }, [progress]);
+
+  const start = () => {
+    doneRef.current = false;
+    progress.setValue(0);
+    const anim = Animated.timing(progress, { toValue: 1, duration: 1100, useNativeDriver: false });
+    animRef.current = anim;
+    anim.start(({ finished }) => {
+      if (finished && !doneRef.current) {
+        doneRef.current = true;
+        onConfirm();
+      }
+    });
+  };
+
+  const cancel = () => {
+    if (doneRef.current) return;
+    animRef.current?.stop();
+    Animated.timing(progress, { toValue: 0, duration: 150, useNativeDriver: false }).start();
+  };
+
+  const width = progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+
+  return (
+    <Pressable
+      onPressIn={start}
+      onPressOut={cancel}
+      style={[styles.holdDeleteBtn, { backgroundColor: t('#fff1f2'), borderColor: t('#fecdd3') }]}
+      accessibilityRole="button"
+      accessibilityLabel="Hold to delete credential"
+      accessibilityHint="Press and hold to delete"
+    >
+      <Animated.View style={[styles.holdDeleteFill, { width }]} />
+      <View style={styles.holdDeleteContent}>
+        <Trash2 size={14} color={t('#e11d48')} />
+        <Text style={[styles.holdDeleteText, { color: t('#e11d48') }]}>Hold to Delete</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 export default function App() {
   const { isDark } = useTheme();
   const styles = isDark ? darkStyles : lightStyles;
@@ -142,7 +190,6 @@ export default function App() {
   });
   const [formError, setFormError] = useState('');
   const [showFormPassword, setShowFormPassword] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Generator state
   const [genMode, setGenMode] = useState('chars');
@@ -314,7 +361,6 @@ export default function App() {
     });
     setFormError('');
     setShowFormPassword(false);
-    setConfirmDelete(false);
     setIsModalOpen(true);
   };
 
@@ -332,7 +378,6 @@ export default function App() {
     });
     setFormError('');
     setShowFormPassword(false);
-    setConfirmDelete(false);
     setIsModalOpen(true);
   };
 
@@ -410,7 +455,6 @@ export default function App() {
     setCredentials((prev) => prev.filter((item) => item.id !== editingEntry.id));
     setIsModalOpen(false);
     setEditingEntry(null);
-    setConfirmDelete(false);
     triggerToast('Credential Deleted', `${removedTitle} removed from vault`);
   };
 
@@ -1374,33 +1418,7 @@ export default function App() {
               {/* Delete Section */}
               {editingEntry && (
                 <View style={styles.deleteSection}>
-                  {!confirmDelete ? (
-                    <TouchableOpacity
-                      style={styles.deleteTrigger}
-                      onPress={() => setConfirmDelete(true)}
-                    >
-                      <Trash2 size={14} color={t('#e11d48')} />
-                      <Text style={styles.deleteTriggerText}>Delete Credential</Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={styles.deleteConfirmBox}>
-                      <Text style={styles.deleteConfirmText}>Remove this login?</Text>
-                      <View style={{ flexDirection: 'row', gap: 8 }}>
-                        <TouchableOpacity
-                          style={styles.keepBtn}
-                          onPress={() => setConfirmDelete(false)}
-                        >
-                          <Text style={styles.keepBtnText}>Keep</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={styles.confirmDelBtn}
-                          onPress={handleDeleteCredential}
-                        >
-                          <Text style={styles.confirmDelBtnText}>Confirm Delete</Text>
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                  )}
+                  <HoldToDeleteButton onConfirm={handleDeleteCredential} styles={styles} t={t} />
                 </View>
               )}
             </ScrollView>

@@ -193,3 +193,40 @@ export async function addBudgetTransactionFromCalc(params: {
     transactions: nextTxns,
   });
 }
+
+export async function addBudgetTransactionFromKhata(params: {
+  type: 'expense' | 'income';
+  amount: number;
+  accountId: string;
+  date: string;
+  note: string;
+  partyName?: string;
+  paymentMethod?: string;
+}): Promise<boolean> {
+  const state = await loadBudgetState();
+  const account = (state.accounts || []).find((a: any) => a.id === params.accountId);
+  if (!account) return false;
+  const categories = state.categories || [];
+  const preferredId = params.type === 'income' ? 'cat_business' : 'cat_personal';
+  const category =
+    categories.find((c: any) => c.id === preferredId && c.type === params.type) ||
+    categories.find((c: any) => c.type === params.type);
+  if (!category) return false;
+  const party = params.partyName?.trim();
+  const baseNote = params.note?.trim();
+  const notes = [baseNote, party ? `Customer: ${party}` : '', 'Source: Khata'].filter(Boolean).join(' | ');
+  const newTx = {
+    id: `tx_khata_${Date.now()}`,
+    type: params.type,
+    amount: Math.round((params.amount + Number.EPSILON) * 100) / 100,
+    categoryId: category.id,
+    subcategory: category.subs?.[0] || 'General',
+    accountId: params.accountId,
+    paymentMethod: params.paymentMethod || 'Cash',
+    date: params.date,
+    notes,
+  };
+  const nextAccounts = applyBudgetTxEffect(state.accounts || [], newTx, 1);
+  await saveBudgetState({ ...state, accounts: nextAccounts, transactions: [newTx, ...(state.transactions || [])] });
+  return true;
+}

@@ -228,6 +228,7 @@ export function LedgerEntryModal({
   initialType,
   editingEntry,
   defaultReminderDays,
+  budgetAccounts = [],
   onClose,
   onSave,
   onDelete,
@@ -239,6 +240,7 @@ export function LedgerEntryModal({
   initialType: EntryType;
   editingEntry: LedgerEntry | null;
   defaultReminderDays: number;
+  budgetAccounts?: { id: string; name: string; type: string }[];
   onClose: () => void;
   onSave: (payload: {
     partyId: string;
@@ -250,6 +252,7 @@ export function LedgerEntryModal({
     billNo?: string;
     dueDate?: string;
     syncCashbook?: boolean;
+    budgetAccountId?: string;
   }) => void;
   onDelete?: () => void;
 }) {
@@ -263,6 +266,7 @@ export function LedgerEntryModal({
   const [billNo, setBillNo] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [syncCashbook, setSyncCashbook] = useState(true);
+  const [budgetAccountId, setBudgetAccountId] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showDuePicker, setShowDuePicker] = useState(false);
 
@@ -276,6 +280,7 @@ export function LedgerEntryModal({
     setBillNo(editingEntry?.billNo || '');
     setDueDate(editingEntry?.dueDate || (initialType === 'gave' ? daysAheadStr(defaultReminderDays) : ''));
     setSyncCashbook(!editingEntry);
+    setBudgetAccountId('');
   }, [editingEntry, initialPartyId, initialType, defaultReminderDays, visible, parties]);
 
   const selectedParty = parties.find((p) => p.id === partyId);
@@ -418,6 +423,22 @@ export function LedgerEntryModal({
         </TouchableOpacity>
       )}
 
+      {!editingEntry && syncCashbook && (
+        <>
+          <Text style={[styles.smallLabel, { color: pal.muted, marginBottom: 6 }]}>Store in Budget account (optional)</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }} contentContainerStyle={{ gap: 6 }}>
+            <TouchableOpacity onPress={() => setBudgetAccountId('')} style={[styles.chipBtn, { backgroundColor: !budgetAccountId ? pal.emeraldDark : pal.chip, borderColor: pal.border }]}>
+              <Text style={[styles.chipText, { color: !budgetAccountId ? '#FFFFFF' : pal.text }]}>None</Text>
+            </TouchableOpacity>
+            {budgetAccounts.map((a) => (
+              <TouchableOpacity key={a.id} onPress={() => setBudgetAccountId(a.id)} style={[styles.chipBtn, { backgroundColor: budgetAccountId === a.id ? pal.emeraldDark : pal.chip, borderColor: pal.border }]}>
+                <Text style={[styles.chipText, { color: budgetAccountId === a.id ? '#FFFFFF' : pal.text }]} numberOfLines={1}>{a.name} ({a.type})</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </>
+      )}
+
       <View style={styles.rowGap8}>
         {onDelete && (
           <TouchableOpacity
@@ -445,6 +466,7 @@ export function LedgerEntryModal({
               billNo,
               dueDate: dueDate || undefined,
               syncCashbook,
+              budgetAccountId: syncCashbook ? (budgetAccountId || undefined) : undefined,
             });
           }}
           style={[styles.primaryBtn, styles.flex1, { backgroundColor: pal.emeraldDark }]}
@@ -460,12 +482,16 @@ export function CashbookModal({
   visible,
   isDark,
   type,
+  budgetAccounts = [],
+  parties = [],
   onClose,
   onSave,
 }: {
   visible: boolean;
   isDark: boolean;
   type: 'in' | 'out';
+  budgetAccounts?: { id: string; name: string; type: string }[];
+  parties?: Party[];
   onClose: () => void;
   onSave: (data: {
     type: 'in' | 'out';
@@ -474,6 +500,8 @@ export function CashbookModal({
     note: string;
     date: string;
     mode: PaymentMode;
+    partyName?: string;
+    budgetAccountId?: string;
   }) => void;
 }) {
   const pal = getPalette(isDark);
@@ -482,6 +510,8 @@ export function CashbookModal({
   const [note, setNote] = useState('');
   const [date, setDate] = useState(todayStr());
   const [mode, setMode] = useState<PaymentMode>('Cash');
+  const [partyName, setPartyName] = useState('');
+  const [budgetAccountId, setBudgetAccountId] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const parseDate = (v: string) => {
     const p = (v || '').split('-').map(Number);
@@ -494,6 +524,8 @@ export function CashbookModal({
     setCategory(type === 'in' ? 'Counter Sales' : 'Shop Expense');
     setAmount('');
     setNote('');
+    setPartyName('');
+    setBudgetAccountId('');
   }, [type, visible]);
 
   const categories =
@@ -561,6 +593,47 @@ export function CashbookModal({
           <Text style={[styles.chipText, { color: '#fff' }]}>Done</Text>
         </TouchableOpacity>
       )}
+
+      <TextInput
+        value={partyName}
+        onChangeText={setPartyName}
+        placeholder="Customer / party name (optional)"
+        placeholderTextColor={pal.muted}
+        style={[styles.input, { backgroundColor: pal.inputBg, borderColor: pal.border, color: pal.text, marginBottom: 8 }]}
+      />
+      {parties.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }} contentContainerStyle={{ gap: 6 }}>
+          {parties.slice(0, 12).map((p) => (
+            <TouchableOpacity
+              key={p.id}
+              onPress={() => setPartyName(p.name)}
+              style={[styles.chipBtn, { backgroundColor: partyName === p.name ? pal.emeraldDark : pal.chip, borderColor: pal.border }]}
+            >
+              <Text style={[styles.chipText, { color: partyName === p.name ? '#FFFFFF' : pal.text }]} numberOfLines={1}>{p.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
+
+      <Text style={[styles.smallLabel, { color: pal.muted, marginBottom: 6 }]}>Store in Budget account (optional)</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }} contentContainerStyle={{ gap: 6 }}>
+        <TouchableOpacity
+          onPress={() => setBudgetAccountId('')}
+          style={[styles.chipBtn, { backgroundColor: !budgetAccountId ? pal.emeraldDark : pal.chip, borderColor: pal.border }]}
+        >
+          <Text style={[styles.chipText, { color: !budgetAccountId ? '#FFFFFF' : pal.text }]}>None</Text>
+        </TouchableOpacity>
+        {budgetAccounts.map((a) => (
+          <TouchableOpacity
+            key={a.id}
+            onPress={() => setBudgetAccountId(a.id)}
+            style={[styles.chipBtn, { backgroundColor: budgetAccountId === a.id ? pal.emeraldDark : pal.chip, borderColor: pal.border }]}
+          >
+            <Text style={[styles.chipText, { color: budgetAccountId === a.id ? '#FFFFFF' : pal.text }]} numberOfLines={1}>{a.name} ({a.type})</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
       <View style={[styles.rowGap8, { marginBottom: 12 }]}>
         {(['Cash', 'UPI', 'Bank', 'Cheque'] as PaymentMode[]).map((m) => (
           <TouchableOpacity
@@ -576,7 +649,7 @@ export function CashbookModal({
         onPress={() => {
           const num = Number(amount);
           if (!num || num <= 0) return;
-          onSave({ type, amount: num, category, note, date, mode });
+          onSave({ type, amount: num, category, note, date, mode, partyName: partyName.trim() || undefined, budgetAccountId: budgetAccountId || undefined });
         }}
         style={[styles.primaryBtn, { backgroundColor: type === 'in' ? pal.emeraldDark : pal.roseDark }]}
       >

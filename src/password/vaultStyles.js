@@ -618,41 +618,23 @@ export const rawVaultStyles = {
   saveBtnText: { fontSize: 12, fontWeight: '600', color: '#ffffff' },
 
   deleteSection: { borderTopWidth: 1, borderTopColor: '#f1f5f9', paddingTop: 10, marginTop: 10 },
-  deleteTrigger: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
-  },
-  deleteTriggerText: { fontSize: 12, fontWeight: '600', color: '#e11d48' },
-  deleteConfirmBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#fff1f2',
-    borderColor: '#fecdd3',
+  holdDeleteBtn: {
+    overflow: 'hidden',
     borderWidth: 1,
     borderRadius: 12,
-    padding: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  deleteConfirmText: { fontSize: 11, fontWeight: '600', color: '#9f1239' },
-  keepBtn: {
-    backgroundColor: '#ffffff',
-    borderColor: '#e2e8f0',
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+  holdDeleteFill: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(225,29,72,0.18)',
   },
-  keepBtnText: { fontSize: 11, color: '#334155', fontWeight: '600' },
-  confirmDelBtn: {
-    backgroundColor: '#e11d48',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  confirmDelBtnText: { fontSize: 11, color: '#ffffff', fontWeight: '700' },
+  holdDeleteContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  holdDeleteText: { fontSize: 12, fontWeight: '600' },
 };
 
 export const VAULT_DARK_MAP = {

@@ -4,7 +4,7 @@ export const styles = StyleSheet.create({
   flex1: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  p4: { padding: 4 },
+  p4: { padding: 8 },
   p6: { padding: 6 },
   header: {
     height: 54,

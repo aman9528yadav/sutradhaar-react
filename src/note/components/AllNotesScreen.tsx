@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   FlatList,
+  Pressable,
+  Animated,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from '../styles';
@@ -41,6 +43,46 @@ import {
   Tag,
 } from 'lucide-react-native';
 import { ThemePickerButton, TINT_STYLES, QUICK_TEMPLATES, formatDueBadge, extractCurrencyAmounts, type Note } from '../note';
+
+function HoldDeleteButton({ onConfirm }: { onConfirm: () => void }) {
+  const [progress] = useState(() => new Animated.Value(0));
+  const animRef = useRef<Animated.CompositeAnimation | null>(null);
+  const doneRef = useRef(false);
+  useEffect(() => () => { animRef.current?.stop(); }, [progress]);
+
+  const start = () => {
+    doneRef.current = false;
+    progress.setValue(0);
+    const anim = Animated.timing(progress, { toValue: 1, duration: 900, useNativeDriver: false });
+    animRef.current = anim;
+    anim.start(({ finished }) => {
+      if (finished && !doneRef.current) {
+        doneRef.current = true;
+        onConfirm();
+      }
+    });
+  };
+  const cancel = () => {
+    if (doneRef.current) return;
+    animRef.current?.stop();
+    Animated.timing(progress, { toValue: 0, duration: 120, useNativeDriver: false }).start();
+  };
+  const width = progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+
+  return (
+    <Pressable
+      onPressIn={start}
+      onPressOut={cancel}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(244,63,94,0.35)', backgroundColor: 'rgba(244,63,94,0.08)', overflow: 'hidden' }}
+      accessibilityRole="button"
+      accessibilityLabel="Hold to delete permanently"
+    >
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width, backgroundColor: 'rgba(244,63,94,0.28)' }} />
+      <Trash2 size={14} color="#F43F5E" />
+      <Text style={{ fontSize: 12, fontWeight: '700', color: '#F43F5E' }}>Hold to Delete</Text>
+    </Pressable>
+  );
+}
 
 export function AllNotesScreen({
   theme,
@@ -273,25 +315,23 @@ export function AllNotesScreen({
                     <View style={[styles.row, { gap: 4 }]}>
                       {!note.trashed ? (
                         <>
-                          <TouchableOpacity onPress={() => onTogglePin(note.id)} style={styles.p4}>
-                            <Pin size={14} color={note.pinned ? theme.accentText : theme.textMuted} />
+                          <TouchableOpacity onPress={() => onTogglePin(note.id)} style={styles.p4} hitSlop={6}>
+                            <Pin size={20} color={note.pinned ? theme.accentText : theme.textMuted} />
                           </TouchableOpacity>
-                          <TouchableOpacity onPress={() => onToggleArchive(note.id)} style={styles.p4}>
-                            <Archive size={14} color={theme.textMuted} />
+                          <TouchableOpacity onPress={() => onToggleArchive(note.id)} style={styles.p4} hitSlop={6}>
+                            <Archive size={20} color={theme.textMuted} />
                           </TouchableOpacity>
-                          <TouchableOpacity onPress={() => onMoveToTrash(note.id)} style={styles.p4}>
-                            <Trash2 size={14} color={theme.textMuted} />
+                          <TouchableOpacity onPress={() => onMoveToTrash(note.id)} style={styles.p4} hitSlop={6}>
+                            <Trash2 size={20} color={theme.textMuted} />
                           </TouchableOpacity>
                         </>
                       ) : (
                         <>
-                          <TouchableOpacity onPress={() => onRestoreFromTrash(note.id)} style={[styles.row, { gap: 3, paddingHorizontal: 6, paddingVertical: 2 }]}>
-                            <RotateCcw size={12} color={theme.accentText} />
-                            <Text style={{ fontSize: 11, fontWeight: '600', color: theme.accentText }}>Restore</Text>
+                          <TouchableOpacity onPress={() => onRestoreFromTrash(note.id)} style={[styles.row, { gap: 4, paddingHorizontal: 8, paddingVertical: 6 }]}>
+                            <RotateCcw size={14} color={theme.accentText} />
+                            <Text style={{ fontSize: 12, fontWeight: '600', color: theme.accentText }}>Restore</Text>
                           </TouchableOpacity>
-                          <TouchableOpacity onPress={() => onDeleteForever(note.id)} style={styles.p4}>
-                            <Trash2 size={14} color="#F43F5E" />
-                          </TouchableOpacity>
+                          <HoldDeleteButton onConfirm={() => onDeleteForever(note.id)} />
                         </>
                       )}
                     </View>
