@@ -1392,7 +1392,7 @@ function CalendarApp() {
 
         {/* ==================== CREATE / EDIT FORM BOTTOM SHEET ==================== */}
         <Modal visible={isFormOpen} transparent animationType="slide" onRequestClose={() => setIsFormOpen(false)}>
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex1}>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex1}>
             <Pressable style={styles.sheetBackdrop} onPress={() => setIsFormOpen(false)}>
               <Pressable style={[styles.sheetCard, { backgroundColor: theme.surface, borderTopColor: theme.border, maxHeight: '88%' }]}>
                 <View style={[styles.sheetHandle, { backgroundColor: theme.borderStrong }]} />

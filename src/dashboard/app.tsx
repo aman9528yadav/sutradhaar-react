@@ -12,20 +12,6 @@ import {
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  useFonts,
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-} from '@expo-google-fonts/plus-jakarta-sans';
-import {
-  JetBrainsMono_500Medium,
-  JetBrainsMono_600SemiBold,
-  JetBrainsMono_700Bold,
-  JetBrainsMono_800ExtraBold,
-} from '@expo-google-fonts/jetbrains-mono';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Crown, Heart, Moon, Search, Sun, X } from 'lucide-react-native';
 
@@ -257,18 +243,6 @@ const DashboardShell: React.FC = () => {
 };
 
 export default function App() {
-  useFonts({
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-    PlusJakartaSans_800ExtraBold,
-    JetBrainsMono_500Medium,
-    JetBrainsMono_600SemiBold,
-    JetBrainsMono_700Bold,
-    JetBrainsMono_800ExtraBold,
-  });
-
   return <DashboardShell />;
 }
 
@@ -282,7 +256,7 @@ const styles = StyleSheet.create({
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10 },
   searchInput: { flex: 1, fontFamily: FONTS.sansMedium, fontSize: 12, paddingVertical: 0 },
   catChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, borderWidth: 1 },
-  toolsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  toolsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', columnGap: '2.75%', rowGap: 10 },
   toolGridCell: { width: '31.5%' },
   toolTile: { alignItems: 'center', justifyContent: 'center', paddingVertical: 14, paddingHorizontal: 6, gap: 8 },
   toolName: { fontFamily: FONTS.sansExtraBold, fontSize: 11.5 },

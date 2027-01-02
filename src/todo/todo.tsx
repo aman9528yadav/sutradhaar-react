@@ -109,7 +109,7 @@ function TaskFlowAppInner() {
   const { isDark } = useTheme();
 
   const [activeTab, setActiveTab] = useState<'today' | 'calendar' | 'projects' | 'analytics' | 'settings'>('today');
-  const [todayView, setTodayView] = useState<'list' | 'timeline'>('timeline');
+  const [todayView, setTodayView] = useState<'list' | 'timeline'>('list');
   const [activeSmartList, setActiveSmartList] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [quickInput, setQuickInput] = useState('');

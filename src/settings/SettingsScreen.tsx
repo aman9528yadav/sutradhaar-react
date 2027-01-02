@@ -270,7 +270,7 @@ export default function App({ onBack, dashboardStore }: { onBack?: () => void; d
   const getCategorySubtitle = (cat: (typeof SETTINGS_CATEGORIES)[0]) => {
     switch (cat.id) {
       case 'general':
-        return `${settings.language.split(' ')[0]} • ${settings.startupScreen}`;
+        return 'Dashboard customization';
       case 'appearance':
         return `${theme.isDark ? 'Dark' : 'Light'} • ${
           ACCENT_OPTIONS[settings.accentColor].name

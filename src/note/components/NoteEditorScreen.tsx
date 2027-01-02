@@ -74,9 +74,21 @@ import {
   ArrowUpDown,
   Replace,
 } from 'lucide-react-native';
-import { ThemePickerButton, TINT_STYLES, COLOR_THEMES, TEXT_COLOR_PRESETS, HIGHLIGHT_PRESETS, formatDueBadge, extractCurrencyAmounts, evaluateLinesWithEquals, plainTextToHtml, type Note, type ChecklistItem } from '../note';
+import { ThemePickerButton, TINT_STYLES, COLOR_THEMES, formatDueBadge, extractCurrencyAmounts, evaluateLinesWithEquals, plainTextToHtml, type Note, type ChecklistItem } from '../note';
 import { buildEditorHtml } from '../editor/buildEditorHtml';
 import { ToolBtn } from './ToolBtn';
+
+const HUE_BAR = [0, 15, 30, 45, 60, 80, 100, 130, 160, 185, 200, 220, 240, 265, 285, 305, 325, 345];
+
+function hslToHex(h: number, s: number, l: number) {
+  const sat = s / 100;
+  const light = l / 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = sat * Math.min(light, 1 - light);
+  const f = (n: number) => light - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  const to = (x: number) => Math.round(x * 255).toString(16).padStart(2, '0').toUpperCase();
+  return `#${to(f(0))}${to(f(8))}${to(f(4))}`;
+}
 
 export function NoteEditorScreen({
   theme,
@@ -120,6 +132,9 @@ export function NoteEditorScreen({
   const [activeFormats, setActiveFormats] = useState({ bold: false, italic: false, underline: false, strike: false, ul: false, ol: false, inTable: false });
 
   const [colorSheetMode, setColorSheetMode] = useState<'text' | 'highlight' | null>(null);
+  const [pickerHue, setPickerHue] = useState(210);
+  const [pickerSat, setPickerSat] = useState(80);
+  const [pickerLight, setPickerLight] = useState(50);
   const [tableModalOpen, setTableModalOpen] = useState(false);
   const [tableRows, setTableRows] = useState('3');
   const [tableCols, setTableCols] = useState('3');
@@ -590,14 +605,50 @@ export function NoteEditorScreen({
               <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textPrimary }}>{colorSheetMode === 'text' ? 'Text Color' : 'Highlight'}</Text>
               <TouchableOpacity onPress={() => setColorSheetMode(null)}><X size={16} color={theme.textPrimary} /></TouchableOpacity>
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-              {(colorSheetMode === 'text' ? TEXT_COLOR_PRESETS : HIGHLIGHT_PRESETS).map((hex) => (
-                <TouchableOpacity key={hex} onPress={() => { exec(colorSheetMode === 'text' ? 'foreColor' : 'hiliteColor', hex); setColorSheetMode(null); }} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: hex, borderWidth: 1, borderColor: 'rgba(0,0,0,0.15)' }} />
-              ))}
+
+            <View style={{ marginBottom: 14 }}>
+              <View style={{ flexDirection: 'row', gap: 4, marginBottom: 10 }}>
+                {HUE_BAR.map((h) => (
+                  <TouchableOpacity
+                    key={h}
+                    onPress={() => setPickerHue(h)}
+                    style={{ flex: 1, height: 28, borderRadius: 4, backgroundColor: hslToHex(h, 90, 55), borderWidth: pickerHue === h ? 2 : 0, borderColor: theme.textPrimary }}
+                  />
+                ))}
+              </View>
+              <View style={{ gap: 6 }}>
+                {[88, 74, 60, 46, 32, 20].map((l) => (
+                  <View key={l} style={{ flexDirection: 'row', gap: 6 }}>
+                    {[15, 35, 55, 75, 90, 100].map((s) => {
+                      const hex = hslToHex(pickerHue, s, l);
+                      const selected = pickerSat === s && pickerLight === l;
+                      return (
+                        <TouchableOpacity
+                          key={`${s}-${l}`}
+                          onPress={() => { setPickerSat(s); setPickerLight(l); }}
+                          style={{ flex: 1, height: 28, borderRadius: 5, backgroundColor: hex, borderWidth: selected ? 2 : 1, borderColor: selected ? theme.textPrimary : 'rgba(0,0,0,0.10)' }}
+                        />
+                      );
+                    })}
+                  </View>
+                ))}
+              </View>
             </View>
-            <TouchableOpacity onPress={() => { exec(colorSheetMode === 'text' ? 'foreColor' : 'hiliteColor', colorSheetMode === 'text' ? 'inherit' : 'transparent'); setColorSheetMode(null); }} style={[styles.modalBtn, { borderWidth: 1, borderColor: theme.shellBorder }]}>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textPrimary }}>Reset</Text>
-            </TouchableOpacity>
+
+            <View style={[styles.rowBetween, { gap: 10 }]}>
+              <View style={[styles.row, { gap: 8 }]}>
+                <View style={{ width: 24, height: 24, borderRadius: 6, backgroundColor: hslToHex(pickerHue, pickerSat, pickerLight), borderWidth: 1, borderColor: theme.shellBorder }} />
+                <Text style={{ fontSize: 11, color: theme.textMuted, fontWeight: '700' }}>{hslToHex(pickerHue, pickerSat, pickerLight)}</Text>
+              </View>
+              <View style={[styles.row, { gap: 8 }]}>
+                <TouchableOpacity onPress={() => { exec(colorSheetMode === 'text' ? 'foreColor' : 'hiliteColor', colorSheetMode === 'text' ? 'inherit' : 'transparent'); setColorSheetMode(null); }} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: theme.shellBorder }}>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textPrimary }}>Reset</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => { const hex = hslToHex(pickerHue, pickerSat, pickerLight); exec(colorSheetMode === 'text' ? 'foreColor' : 'hiliteColor', hex); setColorSheetMode(null); }} style={{ paddingHorizontal: 16, paddingVertical: 9, borderRadius: 12, backgroundColor: theme.accentBg }}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>Apply</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>

@@ -470,7 +470,7 @@ export function AddEditModal({ visible, initialItem, theme, onEvent }) {
     <>
     <Modal visible={visible} animationType="slide" transparent onRequestClose={() => onEvent({ type: 'CLOSE_FORM' })}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.modalBackdrop}
       >
         <View style={[styles.sheet, { backgroundColor: theme.surface }]}>

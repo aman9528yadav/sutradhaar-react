@@ -71,7 +71,7 @@ export function ModalShell({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.modalBackdrop}
       >
         <View style={[styles.modalCard, { backgroundColor: pal.surface, borderColor: pal.border }]}>
@@ -84,7 +84,13 @@ export function ModalShell({
               <X size={18} color={pal.text} />
             </TouchableOpacity>
           </View>
-          <View style={{ marginTop: 12 }}>{children}</View>
+          <ScrollView
+            style={{ marginTop: 12 }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>

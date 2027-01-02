@@ -1433,7 +1433,7 @@ function MembershipAppContent({ onBack }: { onBack?: () => void }) {
           onRequestClose={() => setCodeModalOpen(false)}
         >
           <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             style={styles.modalOverlay}
           >
             <View style={[styles.sheet, { backgroundColor: c.sheetBg, maxHeight: '90%' }]}>
@@ -1849,7 +1849,7 @@ function MembershipAppContent({ onBack }: { onBack?: () => void }) {
           onRequestClose={() => setPaymentSheetOpen(false)}
         >
           <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             style={styles.modalOverlay}
           >
             <View style={[styles.sheet, { backgroundColor: c.sheetBg, maxHeight: '85%' }]}>

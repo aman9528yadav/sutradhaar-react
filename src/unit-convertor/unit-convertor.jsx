@@ -785,7 +785,7 @@ export default function App({ onBack, isDark } = {}) {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: ui.pageBg }]}>
       <StatusBar barStyle={darkTheme ? 'light-content' : 'dark-content'} backgroundColor={ui.pageBg} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           {/* 1. HEADER */}
           <View style={styles.header}>

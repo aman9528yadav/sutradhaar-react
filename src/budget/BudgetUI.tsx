@@ -116,7 +116,7 @@ export function BottomSheet({ open, onClose, title, subtitle, children }: any) {
   const { theme } = useApp();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheetOverlay}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.sheetOverlay}>
         <TouchableOpacity style={[StyleSheet.absoluteFill, styles.sheetBackdrop]} activeOpacity={1} onPress={onClose} />
         <View style={[styles.sheetCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <View style={styles.sheetHandleWrap}>

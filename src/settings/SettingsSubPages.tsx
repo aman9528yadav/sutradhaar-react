@@ -8,8 +8,6 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  Globe,
-  Clock,
   Sun,
   Moon,
   Check,
@@ -197,104 +195,6 @@ export function SubPageContent({
   if (categoryId === 'general') {
     return (
       <>
-        <SubPageSectionCard title="Language & Region" theme={theme}>
-          <View style={styles.inlineLabelRow}>
-            <Globe size={14} color={theme.accentText} />
-            <Text style={[styles.inlineLabel, { color: theme.label }]}>App Language</Text>
-          </View>
-          <View style={styles.rowGap}>
-            {['English (India)', 'हिन्दी (Hindi)', 'Marathi'].map((lang) => (
-              <OptionChip
-                key={lang}
-                label={lang.split(' ')[0]}
-                active={settings.language === lang}
-                onPress={() => updateSetting('language', lang, `Language: ${lang}`)}
-                theme={theme}
-              />
-            ))}
-          </View>
-
-          <View style={[styles.divider, { backgroundColor: theme.divider }]} />
-
-          <View style={styles.inlineLabelRow}>
-            <Clock size={14} color={theme.accentText} />
-            <Text style={[styles.inlineLabel, { color: theme.label }]}>Region & Time Format</Text>
-          </View>
-          <View style={styles.rowGap}>
-            {['India (IST)', 'Global (UTC)'].map((reg) => (
-              <OptionChip
-                key={reg}
-                label={reg}
-                active={settings.region === reg}
-                onPress={() => updateSetting('region', reg, `Region: ${reg}`)}
-                theme={theme}
-              />
-            ))}
-          </View>
-
-          <SettingToggleRow
-            label="24-Hour Clock"
-            description="Display timestamps in 24-hour format (e.g. 14:30)"
-            enabled={settings.use24HourClock}
-            onChange={(val) => updateSetting('use24HourClock', val)}
-            theme={theme}
-          />
-        </SubPageSectionCard>
-
-        <SubPageSectionCard title="Startup & Feedback" theme={theme}>
-          <Text style={[styles.inlineLabel, { color: theme.label }]}>Startup Screen</Text>
-          <View style={[styles.segmentedTrack, { backgroundColor: theme.segmentedTrack }]}>
-            {['Workspace', 'Threads', 'Bookmarks'].map((screen) => {
-              const active = settings.startupScreen === screen;
-              return (
-                <TouchableOpacity
-                  key={screen}
-                  activeOpacity={0.78}
-                  onPress={() => updateSetting('startupScreen', screen, `Opens on ${screen}`)}
-                  style={[
-                    styles.segmentedBtn,
-                    active && { backgroundColor: theme.segmentedActive }
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentedText,
-                      { color: active ? theme.heading : theme.subtext }
-                    ]}
-                  >
-                    {screen}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <View style={[styles.divider, { backgroundColor: theme.divider }]} />
-          <SettingToggleRow
-            label="Auto-Save Drafts"
-            description="Continuously save notes and prompts locally while typing"
-            enabled={settings.autoSaveDrafts}
-            onChange={(val) => updateSetting('autoSaveDrafts', val)}
-            theme={theme}
-          />
-          <View style={[styles.divider, { backgroundColor: theme.divider }]} />
-          <SettingToggleRow
-            label="Haptic Feedback"
-            description="Subtle tactile vibration on switches and actions"
-            enabled={settings.hapticFeedback}
-            onChange={(val) => updateSetting('hapticFeedback', val)}
-            theme={theme}
-          />
-          <View style={[styles.divider, { backgroundColor: theme.divider }]} />
-          <SettingToggleRow
-            label="Sound Effects"
-            description="Soft audio cues when tasks or summaries complete"
-            enabled={settings.soundEffects}
-            onChange={(val) => updateSetting('soundEffects', val)}
-            theme={theme}
-          />
-        </SubPageSectionCard>
-
         <SubPageSectionCard title="Dashboard" theme={theme}>
           <View style={styles.inlineLabelRow}>
             <SlidersHorizontal size={14} color={theme.accentText} />

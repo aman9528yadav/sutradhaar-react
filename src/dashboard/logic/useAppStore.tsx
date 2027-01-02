@@ -42,6 +42,17 @@ import {
 } from '../../utils/notifications';
 export type TabId = 'home' | 'tools' | 'pro' | 'profile' | 'settings';
 
+export type CommandMatchKind = 'tool' | 'note' | 'khata' | 'budget' | 'todo';
+
+export interface CommandMatch {
+  key: string;
+  kind: CommandMatchKind;
+  toolId: string;
+  title: string;
+  subtitle?: string;
+  icon: ToolItem['icon'];
+}
+
 export interface ToastState {
   msg: string;
   icon: string;
@@ -74,6 +85,49 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   const habitToolStateRef = useRef<any | null>(null);
 
   const [hydrated, setHydrated] = useState(false);
+  const [searchableItems, setSearchableItems] = useState<CommandMatch[]>([]);
+  const [dailyStreak, setDailyStreak] = useState(1);
+
+  useEffect(() => {
+    const STREAK_KEY = 'sutradhaar_daily_streak_v1';
+    (async () => {
+      try {
+        const now = new Date();
+        const today = getLocalDateKey(now);
+        const y = new Date(now);
+        y.setDate(y.getDate() - 1);
+        const yesterday = getLocalDateKey(y);
+
+        const raw = await AsyncStorage.getItem(STREAK_KEY);
+        let nextCount = 1;
+        let shouldSave = true;
+
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const lastDate = typeof parsed?.lastDate === 'string' ? parsed.lastDate : '';
+          const prevCount = Number(parsed?.count) || 0;
+          if (lastDate === today) {
+            nextCount = Math.max(1, prevCount);
+            shouldSave = false;
+          } else if (lastDate === yesterday) {
+            nextCount = Math.max(1, prevCount) + 1;
+          } else {
+            nextCount = 1;
+          }
+        }
+
+        setDailyStreak(nextCount);
+        if (shouldSave) {
+          await AsyncStorage.setItem(
+            STREAK_KEY,
+            JSON.stringify({ lastDate: today, count: nextCount })
+          );
+        }
+      } catch {
+        setDailyStreak(1);
+      }
+    })();
+  }, []);
 
   const [nowTime, setNowTime] = useState(() => new Date());
   useEffect(() => {
@@ -290,15 +344,98 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
 
   const refreshLiveSummaries = useCallback(async () => {
     try {
-      const [budgetRaw, khataRaw, warrantyRaw, warrantyPrefsRaw] = await Promise.all([
+      const [budgetRaw, khataRaw, warrantyRaw, warrantyPrefsRaw, notesRaw, todoRaw] = await Promise.all([
         AsyncStorage.getItem(BUDGET_STORAGE_KEY),
         AsyncStorage.getItem(KHATA_STORAGE_KEY),
         AsyncStorage.getItem(WARRANTY_STORAGE_KEY),
         AsyncStorage.getItem(WARRANTY_PREFS_KEY),
+        AsyncStorage.getItem('sutradhaar_notes_v1'),
+        AsyncStorage.getItem('sutradhaar_todo_tasks_v1'),
       ]);
       setBudgetSummary(deriveBudgetSummary(budgetRaw));
       setKhataSummary(deriveKhataSummary(khataRaw));
       setWarrantySummary(deriveWarrantySummary(warrantyRaw, warrantyPrefsRaw));
+
+      const nextIndex: CommandMatch[] = [];
+      const notesIcon = ALL_TOOLS.find((t) => t.id === 'notes')?.icon || ALL_TOOLS[0].icon;
+      const khataIcon = ALL_TOOLS.find((t) => t.id === 'khata')?.icon || ALL_TOOLS[0].icon;
+      const budgetIcon = ALL_TOOLS.find((t) => t.id === 'budget')?.icon || ALL_TOOLS[0].icon;
+      const todoIcon = ALL_TOOLS.find((t) => t.id === 'todo')?.icon || ALL_TOOLS[0].icon;
+
+      if (notesRaw) {
+        const notes = JSON.parse(notesRaw);
+        if (Array.isArray(notes)) {
+          notes
+            .filter((n: any) => n && !n.trashed && !n.archived)
+            .slice(0, 40)
+            .forEach((n: any, idx: number) => {
+              const title = String(n.title || 'Untitled Note').trim();
+              nextIndex.push({
+                key: `note-${n.id || idx}`,
+                kind: 'note',
+                toolId: 'notes',
+                title,
+                subtitle: 'Note',
+                icon: notesIcon,
+              });
+            });
+        }
+      }
+
+      if (khataRaw) {
+        const khata = JSON.parse(khataRaw);
+        if (Array.isArray(khata?.parties)) {
+          khata.parties.slice(0, 40).forEach((p: any, idx: number) => {
+            if (!p?.name) return;
+            nextIndex.push({
+              key: `khata-${p.id || idx}`,
+              kind: 'khata',
+              toolId: 'khata',
+              title: String(p.name).trim(),
+              subtitle: p.phone ? `Khata • ${p.phone}` : 'Khata',
+              icon: khataIcon,
+            });
+          });
+        }
+      }
+
+      if (budgetRaw) {
+        const budget = JSON.parse(budgetRaw);
+        if (Array.isArray(budget?.transactions)) {
+          budget.transactions.slice(0, 40).forEach((tx: any, idx: number) => {
+            const label = String(tx?.note || tx?.category || tx?.title || '').trim();
+            if (!label) return;
+            const amt = Number(tx?.amount);
+            nextIndex.push({
+              key: `budget-${tx.id || idx}`,
+              kind: 'budget',
+              toolId: 'budget',
+              title: label,
+              subtitle: Number.isFinite(amt) ? `Budget • ₹${Math.round(amt)}` : 'Budget',
+              icon: budgetIcon,
+            });
+          });
+        }
+      }
+
+      if (todoRaw) {
+        const todos = JSON.parse(todoRaw);
+        if (Array.isArray(todos)) {
+          todos.slice(0, 40).forEach((t: any, idx: number) => {
+            if (!t?.title) return;
+            nextIndex.push({
+              key: `todo-${t.id || idx}`,
+              kind: 'todo',
+              toolId: 'todo',
+              title: String(t.title).trim(),
+              subtitle: t.completed ? 'Todo • Done' : 'Todo',
+              icon: todoIcon,
+            });
+          });
+        }
+      }
+
+      setSearchableItems(nextIndex);
     } catch {
       // Keep existing summaries if tool storage cannot be read
     }
@@ -393,24 +530,48 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     [toolCategory, toolQuery]
   );
 
-  const commandMatches = useMemo(() => {
+  const commandMatches = useMemo<CommandMatch[]>(() => {
     const q = commandInput.trim().toLowerCase();
     if (!q) return [];
-    return ALL_TOOLS.filter((t) => t.name.toLowerCase().includes(q) || t.id.includes(q)).slice(0, 4);
-  }, [commandInput]);
+    const toolMatches: CommandMatch[] = ALL_TOOLS.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.id.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q)
+    ).map((t) => ({
+      key: `tool-${t.id}`,
+      kind: 'tool',
+      toolId: t.id,
+      title: t.name,
+      subtitle: t.category,
+      icon: t.icon,
+    }));
+
+    const itemMatches = searchableItems
+      .filter(
+        (item) =>
+          item.title.toLowerCase().includes(q) ||
+          (item.subtitle && item.subtitle.toLowerCase().includes(q))
+      )
+      .slice(0, 10);
+
+    return [...toolMatches, ...itemMatches];
+  }, [commandInput, searchableItems]);
 
   const handleCommandRun = useCallback(() => {
     const raw = commandInput.trim();
     if (!raw) return;
     const q = raw.toLowerCase();
-    const match = commandMatches[0] || ALL_TOOLS.find((t) => q.includes(t.id) || q.includes(t.name.toLowerCase()));
+    const match =
+      commandMatches[0]?.toolId ||
+      ALL_TOOLS.find((t) => q.includes(t.id) || q.includes(t.name.toLowerCase()))?.id;
     if (match) {
-      launchToolById(match.id);
+      launchToolById(match);
     } else {
-      triggerToast(`No tool found for "${raw}"`, '⚠️');
+      triggerToast(`No match found for "${raw}"`, '⚠️');
     }
     setCommandInput('');
-  }, [commandInput, commandMatches, launchToolById, logActivity, triggerToast]);
+  }, [commandInput, commandMatches, launchToolById, triggerToast]);
 
   const notificationsList = notifications;
 
@@ -438,6 +599,7 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     toggleWidgetVisibility, moveWidgetOrder, resetDashboardLayout,
     habits, toggleHabit,
     completedHabitsCount, totalDoneCount, dailyProgressPct,
+    dailyStreak,
     quickNotes: INITIAL_QUICK_NOTES,
     notificationsList, dismissNotification, clearAllNotifications,
     activityFeed,
