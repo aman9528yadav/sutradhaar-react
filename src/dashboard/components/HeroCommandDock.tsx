@@ -1,5 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router, useFocusEffect } from 'expo-router';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -14,7 +16,7 @@ import {
   Flame,
 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { STORAGE_KEY as MEMBERSHIP_STORAGE_KEY } from '../../membership/utils';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS, monoText } from '../theme/tokens';
 import { HeroSurface } from '../theme/surfaces';
@@ -72,6 +74,39 @@ export const HeroCommandDock: React.FC<Props> = ({ store, onJumpCalendar, onJump
   const { festivalsToday, eventCount } = useTodayCalendar();
   const festival = festivalsToday[0];
   const hasFestival = Boolean(festival);
+  const [profileName, setProfileName] = useState<string>('');
+  const [planId, setPlanId] = useState<'starter' | 'pro' | 'max'>('starter');
+
+  useFocusEffect(
+    useCallback(() => {
+      Promise.all([
+        AsyncStorage.getItem('@sutradhaar_last_session'),
+        AsyncStorage.getItem(MEMBERSHIP_STORAGE_KEY),
+      ])
+        .then(([sessionRaw, membershipRaw]) => {
+          if (sessionRaw) {
+            const s = JSON.parse(sessionRaw);
+            const rawName = String(s?.name || s?.email?.split('@')?.[0] || '').trim();
+            setProfileName(rawName ? rawName.split(' ')[0] : '');
+          } else {
+            setProfileName('');
+          }
+          if (membershipRaw) {
+            const m = JSON.parse(membershipRaw);
+            const pid = String(m?.activePlanId || 'starter').toLowerCase();
+            if (pid === 'max' || pid === 'pro' || pid === 'starter') {
+              setPlanId(pid);
+            }
+          }
+        })
+        .catch(() => {});
+    }, [])
+  );
+
+  const greetingText = profileName
+    ? `${store.dynamicGreeting.split(',')[0]}, ${profileName}`
+    : store.dynamicGreeting;
+  const planLabel = planId === 'max' ? '⚡ MAX' : planId === 'pro' ? '⚡ PRO' : '⚡ STARTER';
 
   return (
     <HeroSurface style={styles.wrap}>
@@ -84,7 +119,7 @@ export const HeroCommandDock: React.FC<Props> = ({ store, onJumpCalendar, onJump
             onPress={() => router.push('/membership')}
             style={[styles.pill, { backgroundColor: theme.amberBg, borderColor: theme.amberBorder }]}
           >
-            <Text style={[styles.pillText, monoText({ color: theme.amberText })]}>⚡ BASIC FREE</Text>
+            <Text style={[styles.pillText, monoText({ color: theme.amberText })]}>{planLabel}</Text>
           </Pressable>
         </View>
 
@@ -113,7 +148,7 @@ export const HeroCommandDock: React.FC<Props> = ({ store, onJumpCalendar, onJump
 
       <View style={styles.greetRow}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.greeting, { color: theme.text }]}>{store.dynamicGreeting}</Text>
+          <Text style={[styles.greeting, { color: theme.text }]}>{greetingText}</Text>
           <Text style={[styles.subGreet, { color: theme.textMuted }]}>
             Let&apos;s crush today&apos;s goals!{' '}
             <Text style={monoText({ color: theme.limeText, fontSize: 10 })}>

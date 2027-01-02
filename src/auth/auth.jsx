@@ -736,66 +736,6 @@ export default function AuthScreen({ onAuthenticated, onBack }) {
                   Access your encrypted workspace across devices.
                 </Text>
 
-                {/* Method Toggle: Password vs 6-Digit Code */}
-                <View style={styles.methodRow}>
-                  <TouchableOpacity
-                    onPress={() => {
-                      setSignInMethod('password');
-                      setBannerError('');
-                      setBannerSuccess('');
-                    }}
-                    style={[
-                      styles.methodTab,
-                      {
-                        borderBottomColor:
-                          signInMethod === 'password'
-                            ? theme.text
-                            : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.methodText,
-                        {
-                          color:
-                            signInMethod === 'password'
-                              ? theme.text
-                              : theme.muted,
-                        },
-                      ]}
-                    >
-                      Password
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => {
-                      setSignInMethod('otp');
-                      setBannerError('');
-                      setBannerSuccess('');
-                    }}
-                    style={[
-                      styles.methodTab,
-                      {
-                        borderBottomColor:
-                          signInMethod === 'otp' ? theme.text : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.methodText,
-                        {
-                          color:
-                            signInMethod === 'otp' ? theme.text : theme.muted,
-                        },
-                      ]}
-                    >
-                      6-Digit Code
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
                 <FloatingInput
                   label="Email address"
                   value={email}
@@ -861,46 +801,6 @@ export default function AuthScreen({ onAuthenticated, onBack }) {
                       </Text>
                     </TouchableOpacity>
                   </>
-                ) : otpSent ? (
-                  <View style={{ marginBottom: 16 }}>
-                    <Text style={[styles.otpLabel, { color: theme.muted }]}>
-                      Enter 6-digit code
-                    </Text>
-                    <View style={styles.otpRow}>
-                      {otpCode.map((digit, idx) => (
-                        <TextInput
-                          key={idx}
-                          ref={(el) => (otpRefs.current[idx] = el)}
-                          value={digit}
-                          onChangeText={(v) => handleOtpChange(v, idx)}
-                          onKeyPress={(e) => handleOtpKeyPress(e, idx)}
-                          keyboardType="number-pad"
-                          maxLength={6}
-                          style={[
-                            styles.otpBox,
-                            {
-                              backgroundColor: theme.inputBg,
-                              borderColor: digit ? theme.text : theme.border,
-                              color: theme.text,
-                            },
-                          ]}
-                        />
-                      ))}
-                    </View>
-                    <TouchableOpacity
-                      disabled={resendTimer > 0}
-                      onPress={() => setResendTimer(30)}
-                      style={{ marginTop: 10 }}
-                    >
-                      <Text
-                        style={[styles.forgotText, { color: theme.muted }]}
-                      >
-                        {resendTimer > 0
-                          ? `Resend code in ${resendTimer}s`
-                          : 'Resend verification code'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
                 ) : null}
 
                 <TouchableOpacity
@@ -919,9 +819,7 @@ export default function AuthScreen({ onAuthenticated, onBack }) {
                           { color: theme.ctaText },
                         ]}
                       >
-                        {signInMethod === 'otp' && !otpSent
-                          ? 'Send 6-Digit Code'
-                          : 'Sign In'}
+                        Sign In
                       </Text>
                       <ArrowRight size={17} color={theme.ctaText} />
                     </>

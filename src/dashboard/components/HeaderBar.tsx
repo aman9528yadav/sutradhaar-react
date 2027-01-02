@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router, useFocusEffect } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { ArrowUpRight, Bell, CornerDownLeft, Moon, Search, Sun, X } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,6 +13,30 @@ import { AppStore } from '../logic/useAppStore';
 export const HeaderBar: React.FC<{ store: AppStore }> = ({ store }) => {
   const { theme, isDark, toggleTheme } = useTheme();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [avatarInitials, setAvatarInitials] = useState('AY');
+
+  useFocusEffect(
+    useCallback(() => {
+      AsyncStorage.getItem('@sutradhaar_last_session')
+        .then((raw) => {
+          if (!raw) {
+            setAvatarUri(null);
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          setAvatarUri(parsed?.avatarUri || null);
+          const source = String(parsed?.name || parsed?.email || 'AY').trim();
+          const parts = source.split(/[\s._-]+/).filter(Boolean);
+          setAvatarInitials(
+            parts.length >= 2
+              ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+              : source.slice(0, 2).toUpperCase()
+          );
+        })
+        .catch(() => {});
+    }, [])
+  );
 
   return (
     <BlurView
@@ -96,8 +121,12 @@ export const HeaderBar: React.FC<{ store: AppStore }> = ({ store }) => {
               end={{ x: 1, y: 1 }}
               style={styles.avatarRing}
             >
-              <View style={[styles.avatarInner, { backgroundColor: isDark ? '#090B10' : '#FFFFFF' }]}>
-                <Text style={[styles.avatarText, { color: theme.limeText }]}>AY</Text>
+              <View style={[styles.avatarInner, { backgroundColor: isDark ? '#090B10' : '#FFFFFF', overflow: 'hidden' }]}>
+                {avatarUri ? (
+                  <Image source={{ uri: avatarUri }} style={{ width: '100%', height: '100%', borderRadius: 10.5 }} />
+                ) : (
+                  <Text style={[styles.avatarText, { color: theme.limeText }]}>{avatarInitials}</Text>
+                )}
               </View>
             </LinearGradient>
           </Pressable>

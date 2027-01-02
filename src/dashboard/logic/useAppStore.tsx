@@ -201,6 +201,8 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     (id: string, customLabel?: string) => {
       const found = ALL_TOOLS.find((t) => t.id === id);
       if (!found) return;
+      logActivity(found.id, customLabel || `Opened ${found.name}`, found.category);
+      onLaunchTool?.(found.id, found);
       if (found.id === 'stopwatch') {
         router.push('/stopwatch');
         return;
@@ -266,8 +268,6 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         return;
       }
       setActiveTool(found);
-      logActivity(found.id, customLabel || `Launched ${found.name}`, found.category);
-      onLaunchTool?.(found.id, found);
     },
     [logActivity, onLaunchTool]
   );
