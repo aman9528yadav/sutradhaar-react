@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { ChimeTone } from './timeFormat';
+import { playSound } from '../../utils/sound';
 
 export function triggerHaptic(type: 'light' | 'medium' | 'heavy' | 'success' = 'medium') {
   try {
@@ -28,8 +29,9 @@ export function speakCue(text: string, enabled: boolean) {
   }
 }
 
-export async function playChimeTone(muted: boolean, _toneType: ChimeTone = 'bell') {
+export async function playChimeTone(muted: boolean, toneType: ChimeTone = 'bell') {
   if (muted) return;
+  playSound(`chime-${toneType}`);
   try {
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   } catch {
@@ -39,6 +41,7 @@ export async function playChimeTone(muted: boolean, _toneType: ChimeTone = 'bell
 
 export async function playCountdownTick(muted: boolean) {
   if (muted) return;
+  playSound('tick');
   try {
     await Haptics.selectionAsync();
   } catch {

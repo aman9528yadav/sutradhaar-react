@@ -10,7 +10,6 @@ import {
   HabitItem,
   INITIAL_ACTIVITY_FEED,
   INITIAL_HABITS,
-  INITIAL_NOTIFICATIONS,
   INITIAL_QUICK_NOTES,
   ToolItem,
   WidgetConfigItem,
@@ -35,6 +34,12 @@ import {
   isHabitDoneOnDate,
 } from './derivations';
 import type { BudgetSummary, KhataSummary, WarrantySummary } from './derivations';
+import {
+  AppNotification,
+  clearNotifications,
+  dismissNotificationById,
+  subscribeNotifications,
+} from '../../utils/notifications';
 export type TabId = 'home' | 'tools' | 'pro' | 'profile' | 'settings';
 
 export interface ToastState {
@@ -60,7 +65,7 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
   const [khataSummary, setKhataSummary] = useState<KhataSummary>(ZERO_KHATA);
   const [warrantySummary, setWarrantySummary] = useState<WarrantySummary>(ZERO_WARRANTY);
   const [activityFeed, setActivityFeed] = useState<ActivityItem[]>(INITIAL_ACTIVITY_FEED);
-  const [dismissedNotifIds, setDismissedNotifIds] = useState<Record<string, boolean>>({});
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
 
   const [upiCopied, setUpiCopied] = useState(false);
@@ -359,16 +364,14 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     setTimeout(() => setUpiCopied(false), 2000);
   }, [logActivity, triggerToast]);
 
+  useEffect(() => subscribeNotifications(setNotifications), []);
+
   const dismissNotification = useCallback((id: string) => {
-    setDismissedNotifIds((prev) => ({ ...prev, [id]: true }));
+    dismissNotificationById(id);
   }, []);
 
   const clearAllNotifications = useCallback(() => {
-    const all: Record<string, boolean> = {};
-    INITIAL_NOTIFICATIONS.forEach((n) => {
-      all[n.id] = true;
-    });
-    setDismissedNotifIds(all);
+    clearNotifications();
   }, []);
 
   const pinnedTools = useMemo(
@@ -405,10 +408,7 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     setCommandInput('');
   }, [commandInput, commandMatches, launchToolById, logActivity, triggerToast]);
 
-  const notificationsList = useMemo(
-    () => INITIAL_NOTIFICATIONS.filter((n) => !dismissedNotifIds[n.id]),
-    [dismissedNotifIds]
-  );
+  const notificationsList = notifications;
 
   const completedHabitsCount = habits.filter((h) => h.done).length;
   const totalDoneCount = completedHabitsCount;

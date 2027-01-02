@@ -106,45 +106,6 @@ export const INITIAL_HABITS: HabitItem[] = [
   { id: 'read', label: 'Read', meta: '20 pgs', emoji: '📖', done: false, color: '#F43F5E' },
 ];
 
-export interface NotificationItem {
-  id: string;
-  title: string;
-  desc: string;
-  tag: 'WARRANTY' | 'PANCHANG' | 'FINANCE' | 'MANDI';
-  toolId: string;
-}
-
-export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 'notif-warranty',
-    title: 'Lenovo ThinkPad Warranty Expiring',
-    desc: 'Expires in 6 days (10 Dec 2026) • Tap to view bill',
-    tag: 'WARRANTY',
-    toolId: 'warranty',
-  },
-  {
-    id: 'notif-panchang',
-    title: 'Utpanna Ekadashi Vrat Today',
-    desc: 'Abhijit Muhurat: 11:48 AM – 12:30 PM • Parana tomorrow',
-    tag: 'PANCHANG',
-    toolId: 'calendar',
-  },
-  {
-    id: 'notif-emi',
-    title: 'Upcoming Loan EMI Reminder',
-    desc: 'Next installment due on 10 Dec • Check amortization',
-    tag: 'FINANCE',
-    toolId: 'emi',
-  },
-  {
-    id: 'notif-mandi',
-    title: 'UP Mandi Bhav Updated',
-    desc: 'Wheat ₹2,425/qtl (+1.4%) • Mustard ₹5,650/qtl',
-    tag: 'MANDI',
-    toolId: 'mandi',
-  },
-];
-
 export interface QuickNoteItem {
   id: string;
   title: string;

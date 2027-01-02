@@ -22,6 +22,7 @@ import { useTheme } from '../dashboard/theme/ThemeContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Home,
@@ -367,9 +368,13 @@ export function AddEditModal({ visible, initialItem, theme, onEvent }) {
   const [notes, setNotes] = useState('');
   const [receiptUri, setReceiptUri] = useState(null);
   const [receiptLabel, setReceiptLabel] = useState('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showReceiptPreview, setShowReceiptPreview] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
+    setShowDatePicker(false);
+    setShowReceiptPreview(false);
     setName(initialItem?.name || '');
     setBrand(initialItem?.brand || '');
     setRetailer(initialItem?.retailer || '');
@@ -392,6 +397,21 @@ export function AddEditModal({ visible, initialItem, theme, onEvent }) {
   }, [visible, initialItem]);
 
   const previewExp = calculateExpirationDate(purchaseDate, durationMonths);
+
+  const purchaseDateObj = (() => {
+    const [y, m, d] = (purchaseDate || '').split('-').map(Number);
+    return y && m && d ? new Date(y, m - 1, d) : new Date();
+  })();
+
+  const handleDateChange = (event, selectedDate) => {
+    if (Platform.OS === 'android') setShowDatePicker(false);
+    if (event.type === 'set' && selectedDate) {
+      const y = selectedDate.getFullYear();
+      const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
+      const d = String(selectedDate.getDate()).padStart(2, '0');
+      setPurchaseDate(`${y}-${m}-${d}`);
+    }
+  };
 
   const pickImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -447,6 +467,7 @@ export function AddEditModal({ visible, initialItem, theme, onEvent }) {
   ];
 
   return (
+    <>
     <Modal visible={visible} animationType="slide" transparent onRequestClose={() => onEvent({ type: 'CLOSE_FORM' })}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -519,8 +540,14 @@ export function AddEditModal({ visible, initialItem, theme, onEvent }) {
 
             <View style={styles.twoCol}>
               <View style={styles.col}>
-                <Text style={[styles.fieldLabel, { color: theme.text }]}>Purchase Date (YYYY-MM-DD)</Text>
-                <TextInput style={inputStyle} value={purchaseDate} onChangeText={setPurchaseDate} placeholder="2026-12-31" placeholderTextColor={theme.textMuted} />
+                <Text style={[styles.fieldLabel, { color: theme.text }]}>Purchase Date</Text>
+                <TouchableOpacity
+                  style={[inputStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+                  onPress={() => setShowDatePicker(true)}
+                >
+                  <Text style={{ color: theme.text }}>{formatDisplayDate(purchaseDate)}</Text>
+                  <Calendar size={16} color={theme.textMuted} />
+                </TouchableOpacity>
               </View>
               <View style={styles.col}>
                 <Text style={[styles.fieldLabel, { color: theme.text }]}>Duration (mo)</Text>
@@ -542,6 +569,25 @@ export function AddEditModal({ visible, initialItem, theme, onEvent }) {
                 </ScrollView>
               </View>
             </View>
+
+            {showDatePicker && (
+              <View>
+                <DateTimePicker
+                  value={purchaseDateObj}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                  maximumDate={new Date()}
+                  onChange={handleDateChange}
+                />
+                {Platform.OS === 'ios' && (
+                  <TouchableOpacity onPress={() => setShowDatePicker(false)}>
+                    <Text style={{ color: theme.primary, fontWeight: '700', textAlign: 'right', marginBottom: 4 }}>
+                      Done
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
 
             <View style={[styles.infoBox, { backgroundColor: theme.primarySoft, borderColor: theme.primary + '44' }]}>
               <View style={styles.rowCenter}>
@@ -591,19 +637,45 @@ export function AddEditModal({ visible, initialItem, theme, onEvent }) {
             </View>
 
             {/* Receipt Upload */}
-            <View style={[styles.infoBox, { backgroundColor: theme.bg, borderColor: theme.border, marginTop: 10 }]}>
-              <View style={[styles.rowCenter, { flex: 1 }]}>
-                <Camera size={18} color={theme.primary} />
-                <Text style={{ fontSize: 12, color: theme.text, marginLeft: 8 }} numberOfLines={1}>
-                  {receiptLabel || 'Attach Receipt Photo'}
-                </Text>
-              </View>
-              <TouchableOpacity style={[styles.quickBtn, { backgroundColor: theme.primary }]} onPress={pickImage}>
-                <Text style={[styles.quickBtnText, { color: '#fff' }]}>Upload</Text>
+            {receiptUri ? (
+              <TouchableOpacity
+                style={[styles.infoBox, { backgroundColor: theme.bg, borderColor: theme.border, marginTop: 10 }]}
+                onPress={() => setShowReceiptPreview(true)}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.rowCenter, { flex: 1 }]}>
+                  <FileText size={18} color={theme.primary} />
+                  <View style={{ marginLeft: 8, flex: 1 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: theme.text }} numberOfLines={1}>
+                      {receiptLabel || 'Receipt.jpg'}
+                    </Text>
+                    <Text style={{ fontSize: 10, color: theme.textMuted }}>Tap to view receipt</Text>
+                  </View>
+                </View>
+                <TouchableOpacity
+                  style={[styles.quickBtn, { backgroundColor: theme.roseSoft, flexDirection: 'row', alignItems: 'center' }]}
+                  onPress={() => {
+                    setShowReceiptPreview(false);
+                    setReceiptUri(null);
+                    setReceiptLabel('');
+                  }}
+                >
+                  <Trash2 size={13} color={theme.rose} />
+                  <Text style={[styles.quickBtnText, { color: theme.rose, marginLeft: 4 }]}>Remove</Text>
+                </TouchableOpacity>
               </TouchableOpacity>
-            </View>
-            {receiptUri && (
-              <Image source={{ uri: receiptUri }} style={[styles.receiptImg, { marginTop: 8 }]} resizeMode="contain" />
+            ) : (
+              <View style={[styles.infoBox, { backgroundColor: theme.bg, borderColor: theme.border, marginTop: 10 }]}>
+                <View style={[styles.rowCenter, { flex: 1 }]}>
+                  <Camera size={18} color={theme.primary} />
+                  <Text style={{ fontSize: 12, color: theme.text, marginLeft: 8 }} numberOfLines={1}>
+                    Attach Receipt Photo
+                  </Text>
+                </View>
+                <TouchableOpacity style={[styles.quickBtn, { backgroundColor: theme.primary }]} onPress={pickImage}>
+                  <Text style={[styles.quickBtnText, { color: '#fff' }]}>Upload</Text>
+                </TouchableOpacity>
+              </View>
             )}
 
             <View style={styles.twoCol}>
@@ -642,6 +714,27 @@ export function AddEditModal({ visible, initialItem, theme, onEvent }) {
         </View>
       </KeyboardAvoidingView>
     </Modal>
+    <Modal
+      visible={showReceiptPreview && Boolean(receiptUri)}
+      animationType="fade"
+      transparent
+      onRequestClose={() => setShowReceiptPreview(false)}
+    >
+      <Pressable
+        style={[styles.modalBackdrop, { justifyContent: 'center', padding: 16 }]}
+        onPress={() => setShowReceiptPreview(false)}
+      >
+        <Pressable
+          style={{ backgroundColor: theme.surface, borderRadius: 16, padding: 12, width: '100%', height: '80%' }}
+          onPress={() => {}}
+        >
+          {receiptUri && (
+            <Image source={{ uri: receiptUri }} style={{ flex: 1, borderRadius: 10 }} resizeMode="contain" />
+          )}
+        </Pressable>
+      </Pressable>
+    </Modal>
+    </>
   );
 }
 

@@ -20,6 +20,7 @@ import {
   triggerHaptic,
 } from '../timer/utils/feedback';
 import { useTimerStorage } from '../timer/hooks/useTimerStorage';
+import { playSound } from '../utils/sound';
 import { useTheme } from '../dashboard/theme/ThemeContext';
 import { useHistoryStore } from '../history/HistoryStore';
 import { useRestoreHistoryItem } from '../history/restore';
@@ -63,6 +64,12 @@ export default function StopwatchRoute() {
     setMuted(savedState.muted);
     setLedColor(savedState.ledColor);
     setTargetPaceSec(savedState.targetPaceSec);
+    setSwRunning(Boolean(savedState.swRunning));
+    setSwStartTs(typeof savedState.swStartTs === 'number' ? savedState.swStartTs : null);
+    setSwAccumulatedMs(savedState.swAccumulatedMs ?? 0);
+    setLaps(Array.isArray(savedState.laps) ? savedState.laps : []);
+    if (savedState.lapView) setLapView(savedState.lapView);
+    setPreStartEnabled(Boolean(savedState.preStartEnabled));
   }, [hydrated, savedState]);
 
   useEffect(() => {
@@ -72,8 +79,24 @@ export default function StopwatchRoute() {
       muted,
       ledColor,
       targetPaceSec,
+      swRunning,
+      swStartTs,
+      swAccumulatedMs,
+      laps,
+      lapView,
+      preStartEnabled,
     });
-  }, [muted, ledColor, targetPaceSec]);
+  }, [
+    muted,
+    ledColor,
+    targetPaceSec,
+    swRunning,
+    swStartTs,
+    swAccumulatedMs,
+    laps,
+    lapView,
+    preStartEnabled,
+  ]);
 
   const showToast = (msg: string) => setToastMsg(msg);
 
@@ -163,6 +186,7 @@ export default function StopwatchRoute() {
   };
 
   const toggleStopwatch = () => {
+    if (!muted) playSound('tap');
     if (swRunning) {
       saveStopwatchSession(elapsedMs, laps);
       setSwAccumulatedMs(elapsedMs);
@@ -210,6 +234,7 @@ export default function StopwatchRoute() {
     setTickNow(Date.now());
     setLaps([]);
     setPreStartCount(0);
+    if (!muted) playSound('op');
     triggerHaptic('light');
   };
 

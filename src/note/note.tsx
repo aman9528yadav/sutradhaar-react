@@ -380,6 +380,12 @@ export interface ChecklistItem {
   done: boolean;
 }
 
+export interface NoteAttachment {
+  id: string;
+  uri: string;
+  name: string;
+}
+
 export interface Note {
   id: string;
   title: string;
@@ -396,6 +402,7 @@ export interface Note {
   updatedAt: string;
   updatedMs: number;
   checklist: ChecklistItem[];
+  attachments?: NoteAttachment[];
 }
 
 export function plainTextToHtml(text = '') {

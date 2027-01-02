@@ -2,6 +2,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
+import { playSound } from '../utils/sound';
 import {
   ACCENT_PALETTES,
   DEFAULT_ACCOUNTS,
@@ -255,6 +256,7 @@ export function useCalculator() {
 
   const triggerKeyFeedback = useCallback(
     (kind: 'tap' | 'op' | 'primary' = 'tap') => {
+      if (soundEnabled) playSound(kind);
       if (!hapticEnabled) return;
       try {
         if (kind === 'primary') {
@@ -268,7 +270,7 @@ export function useCalculator() {
         // Ignore on unsupported simulators
       }
     },
-    [hapticEnabled]
+    [hapticEnabled, soundEnabled]
   );
 
   const showToast = useCallback(

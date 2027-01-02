@@ -12,6 +12,7 @@ import {
   Keyboard,
   Platform,
   FlatList,
+  Image,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -123,6 +124,8 @@ export function NoteEditorScreen({
   const [tableRows, setTableRows] = useState('3');
   const [tableCols, setTableCols] = useState('3');
   const [sketchOpen, setSketchOpen] = useState(false);
+  const [previewAttachment, setPreviewAttachment] = useState<any>(null);
+  const [editorHeight, setEditorHeight] = useState(48);
   const [dueModalOpen, setDueModalOpen] = useState(false);
   const [dueInput, setDueInput] = useState(note.dueDate || '');
 
@@ -174,13 +177,17 @@ export function NoteEditorScreen({
   const handlePickImage = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      base64: true,
       quality: 0.7,
     });
-    if (!res.canceled && res.assets?.[0]?.base64) {
-      const mime = res.assets[0].mimeType || 'image/jpeg';
-      exec('insertHTML', `<p><img src="data:${mime};base64,${res.assets[0].base64}" /></p><p><br></p>`);
-      triggerToast('Image inserted');
+    if (!res.canceled && res.assets?.[0]?.uri) {
+      const asset = res.assets[0];
+      const attachment = {
+        id: `att-${Date.now()}`,
+        uri: asset.uri,
+        name: asset.fileName || 'Image.jpg',
+      };
+      onUpdate({ attachments: [...(note.attachments || []), attachment] });
+      triggerToast('Image added');
     }
   };
 
@@ -355,23 +362,53 @@ export function NoteEditorScreen({
         )}
 
         {/* Rich Text Editor WebView */}
-        <View style={{ height: 280, marginTop: 12 }}>
+        <View style={{ height: editorHeight, marginTop: 12 }}>
         {/* @ts-ignore — react-native-webview v11 types produce 'never' for all props; runtime OK */}
         <WebView
             ref={webViewRef}
             originWhitelist={['*']}
             source={{ html: editorHtml }}
             style={{ backgroundColor: 'transparent', flex: 1 }}
-            scrollEnabled={true}
+            scrollEnabled={false}
             onMessage={(e: any) => {
               try {
                 const msg = JSON.parse(e.nativeEvent?.data);
                 if (msg?.type === 'sync') onUpdate({ contentHtml: msg.html, body: msg.text.trim() });
                 if (msg?.type === 'state') setActiveFormats(msg);
+                if (msg?.type === 'height') setEditorHeight(Math.max(48, Number(msg.height) || 48));
               } catch {}
             }}
           />
           </View>
+
+        {/* Image Attachments */}
+        {!focusMode && (note.attachments || []).length > 0 && (
+          <View style={{ marginTop: 12, gap: 8 }}>
+            {(note.attachments || []).map((att: any) => (
+              <TouchableOpacity
+                key={att.id}
+                activeOpacity={0.8}
+                onPress={() => setPreviewAttachment(att)}
+                style={[styles.row, { gap: 8, padding: 10, borderRadius: 14, borderWidth: 1, backgroundColor: theme.cardBg, borderColor: theme.cardBorder }]}
+              >
+                <ImageIcon size={18} color={theme.accentText} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: theme.textPrimary }} numberOfLines={1}>
+                    {att.name}
+                  </Text>
+                  <Text style={{ fontSize: 10, color: theme.textMuted }}>Tap to view image</Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => onUpdate({ attachments: (note.attachments || []).filter((a: any) => a.id !== att.id) })}
+                  style={[styles.row, { gap: 4, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, backgroundColor: 'rgba(244,63,94,0.14)' }]}
+                >
+                  <Trash2 size={13} color="#F43F5E" />
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#F43F5E' }}>Remove</Text>
+                </TouchableOpacity>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
         {/* Checklist */}
         {note.checklist.length > 0 && (
@@ -561,6 +598,17 @@ export function NoteEditorScreen({
             <TouchableOpacity onPress={() => { exec(colorSheetMode === 'text' ? 'foreColor' : 'hiliteColor', colorSheetMode === 'text' ? 'inherit' : 'transparent'); setColorSheetMode(null); }} style={[styles.modalBtn, { borderWidth: 1, borderColor: theme.shellBorder }]}>
               <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textPrimary }}>Reset</Text>
             </TouchableOpacity>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Image Preview Modal */}
+      <Modal visible={Boolean(previewAttachment)} transparent animationType="fade" onRequestClose={() => setPreviewAttachment(null)}>
+        <TouchableOpacity activeOpacity={1} onPress={() => setPreviewAttachment(null)} style={[styles.modalBackdrop, { justifyContent: 'center', padding: 16 }]}>
+          <TouchableOpacity activeOpacity={1} onPress={() => {}} style={{ backgroundColor: theme.modalBg, borderColor: theme.shellBorder, borderWidth: 1, borderRadius: 16, padding: 12, width: '100%', height: '80%' }}>
+            {previewAttachment && (
+              <Image source={{ uri: previewAttachment.uri }} style={{ flex: 1, borderRadius: 10 }} resizeMode="contain" />
+            )}
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>

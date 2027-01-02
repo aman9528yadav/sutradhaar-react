@@ -33,6 +33,16 @@ export const DynamicToast: React.FC<{ store: AppStore }> = ({ store }) => {
   return <ToastView toast={store.toast} />;
 };
 
+function formatNotifTime(ts?: number) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const time = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+  const sameDay = d.toDateString() === new Date().toDateString();
+  return sameDay
+    ? time
+    : `${d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} ${time}`;
+}
+
 export const NotificationsSheet: React.FC<{ store: AppStore }> = ({ store }) => {
   const { theme } = useTheme();
   if (!store.showNotifications) return null;
@@ -43,6 +53,7 @@ export const NotificationsSheet: React.FC<{ store: AppStore }> = ({ store }) => 
     PANCHANG: { bg: theme.skyBg, text: theme.skyText },
     FINANCE: { bg: theme.limeBg, text: theme.limeText },
     MANDI: { bg: theme.emeraldText, text: '#FFFFFF' },
+    TIMER: { bg: theme.roseBg, text: theme.roseText },
   };
 
   return (
@@ -58,15 +69,21 @@ export const NotificationsSheet: React.FC<{ store: AppStore }> = ({ store }) => 
         {notifs.length === 0 ? (
           <Text style={monoText({ fontSize: 11, color: theme.textMuted })}>No notifications right now.</Text>
         ) : (
-          notifs.map((n: { id: string; tag: string; title: string; desc: string }) => {
+          notifs.map((n: { id: string; tag: string; title: string; desc: string; createdAt?: number }) => {
             const colors = tagColors[n.tag] || { bg: theme.surfaceSubtle, text: theme.text };
+            const timeText = formatNotifTime(n.createdAt);
             return (
               <Pressable key={n.id} onPress={() => store.dismissNotification(n.id)} style={[styles.notifRow, { borderBottomColor: theme.border }]}>
                 <View style={[styles.notifTag, { backgroundColor: colors.bg }]}>
                   <Text style={monoText({ fontSize: 8, color: colors.text })}>{n.tag}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.notifTitle, { color: theme.text }]}>{n.title}</Text>
+                  <View style={styles.notifTitleRow}>
+                    <Text style={[styles.notifTitle, { color: theme.text, flex: 1 }]}>{n.title}</Text>
+                    {!!timeText && (
+                      <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>{timeText}</Text>
+                    )}
+                  </View>
                   <Text style={monoText({ fontSize: 9, color: theme.textMuted })}>{n.desc}</Text>
                 </View>
               </Pressable>
@@ -112,4 +129,5 @@ const styles = StyleSheet.create({
   notifRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1 },
   notifTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   notifTitle: { fontFamily: FONTS.sansBold, fontSize: 12 },
+  notifTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

@@ -5,6 +5,8 @@ import {
   ChimeTone,
   DEFAULT_SAVED_TIMERS,
   DEFAULT_STAGES,
+  LapRecord,
+  LapView,
   SavedTimer,
   TimerStage,
   TimerStyle,
@@ -26,6 +28,19 @@ export interface PersistedState {
   sequenceRounds: number;
   savedTimers: SavedTimer[];
   targetPaceSec: number;
+  timerRunning?: boolean;
+  timerEndTs?: number | null;
+  pausedRemainingMs?: number;
+  stageIndex?: number;
+  currentRound?: number;
+  repeatLoop?: boolean;
+  timerDoneAlert?: boolean;
+  swRunning?: boolean;
+  swStartTs?: number | null;
+  swAccumulatedMs?: number;
+  laps?: LapRecord[];
+  lapView?: LapView;
+  preStartEnabled?: boolean;
 }
 
 export const INITIAL_STATE: PersistedState = {

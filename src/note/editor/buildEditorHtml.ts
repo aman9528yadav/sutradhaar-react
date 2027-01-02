@@ -7,7 +7,7 @@ export function buildEditorHtml(initialHtml: string, textColor: string, accentCo
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: transparent; color: ${textColor}; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 15px; line-height: 1.55; }
-  #editor { min-height: 220px; padding: 6px 2px 40px 2px; outline: none; word-wrap: break-word; }
+  #editor { min-height: 48px; padding: 4px 2px 8px 2px; outline: none; word-wrap: break-word; }
   #editor ul { list-style-type: disc; padding-left: 1.4rem; margin: 0.35rem 0; }
   #editor ol { list-style-type: decimal; padding-left: 1.4rem; margin: 0.35rem 0; }
   #editor blockquote { border-left: 3px solid ${accentColor}; padding-left: 0.75rem; opacity: 0.85; margin: 0.5rem 0; }
@@ -25,6 +25,15 @@ export function buildEditorHtml(initialHtml: string, textColor: string, accentCo
     const editor = document.getElementById('editor');
     editor.innerHTML = ${escaped};
     let lastRange = null;
+    function sendHeight() {
+      // scrollHeight reports the WebView viewport height, not the text height —
+      // use the rendered rect so the box hugs the content.
+      window.ReactNativeWebView.postMessage(JSON.stringify({
+        type: 'height',
+        height: Math.max(48, Math.ceil(editor.getBoundingClientRect().height) + 8)
+      }));
+    }
+    editor.querySelectorAll('img').forEach(function(img) { img.onload = sendHeight; });
     function saveRange() {
       const sel = window.getSelection();
       if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
@@ -42,6 +51,7 @@ export function buildEditorHtml(initialHtml: string, textColor: string, accentCo
         html: editor.innerHTML,
         text: editor.innerText || ''
       }));
+      sendHeight();
     }
     function sendState() {
       saveRange();
@@ -76,6 +86,8 @@ export function buildEditorHtml(initialHtml: string, textColor: string, accentCo
       editor.innerHTML = html;
       sendSync();
     };
+    sendHeight();
+    setTimeout(sendHeight, 150);
     window.__rnStepSize = function(delta) {
       restoreRange();
       const sel = window.getSelection();

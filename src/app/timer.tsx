@@ -24,6 +24,8 @@ import {
   triggerHaptic,
 } from '../timer/utils/feedback';
 import { useTimerStorage } from '../timer/hooks/useTimerStorage';
+import { playSound } from '../utils/sound';
+import { addNotification } from '../utils/notifications';
 import { useTheme } from '../dashboard/theme/ThemeContext';
 import { useHistoryStore } from '../history/HistoryStore';
 import { useRestoreHistoryItem } from '../history/restore';
@@ -82,10 +84,16 @@ export default function TimerRoute() {
     setTimerStyle(savedState.timerStyle);
     setTimerLabel(savedState.timerLabel);
     setBaseDurationSec(savedState.baseDurationSec);
-    setPausedRemainingMs(savedState.baseDurationSec * 1000);
+    setPausedRemainingMs(savedState.pausedRemainingMs ?? savedState.baseDurationSec * 1000);
     setStages(savedState.stages);
     setSequenceRounds(savedState.sequenceRounds);
     setSavedTimers(savedState.savedTimers);
+    setTimerRunning(Boolean(savedState.timerRunning));
+    setTimerEndTs(typeof savedState.timerEndTs === 'number' ? savedState.timerEndTs : null);
+    setStageIndex(savedState.stageIndex ?? 0);
+    setCurrentRound(savedState.currentRound ?? 1);
+    setRepeatLoop(Boolean(savedState.repeatLoop));
+    setTimerDoneAlert(Boolean(savedState.timerDoneAlert));
   }, [hydrated, savedState]);
 
   useEffect(() => {
@@ -102,6 +110,13 @@ export default function TimerRoute() {
       stages,
       sequenceRounds,
       savedTimers,
+      timerRunning,
+      timerEndTs,
+      pausedRemainingMs,
+      stageIndex,
+      currentRound,
+      repeatLoop,
+      timerDoneAlert,
     });
   }, [
     muted,
@@ -114,6 +129,13 @@ export default function TimerRoute() {
     stages,
     sequenceRounds,
     savedTimers,
+    timerRunning,
+    timerEndTs,
+    pausedRemainingMs,
+    stageIndex,
+    currentRound,
+    repeatLoop,
+    timerDoneAlert,
   ]);
 
   const showToast = (msg: string) => setToastMsg(msg);
@@ -201,12 +223,13 @@ export default function TimerRoute() {
       timerStyle === 'sequence'
         ? stages.reduce((sum, stage) => sum + stage.durationSec, 0) * Math.max(1, sequenceRounds)
         : baseDurationSec;
+    const presetName =
+      timerStyle === 'sequence'
+        ? `Sequence · ${stages.length} stage${stages.length === 1 ? '' : 's'}`
+        : timerLabel || 'Timer';
     addHistoryItem({
       type: 'timer',
-      presetName:
-        timerStyle === 'sequence'
-          ? `Sequence · ${stages.length} stage${stages.length === 1 ? '' : 's'}`
-          : timerLabel || 'Timer',
+      presetName,
       duration: formatCountdown(totalDurationSec),
       status: 'Completed',
       toolState: {
@@ -217,12 +240,19 @@ export default function TimerRoute() {
         sequenceRounds,
       },
     });
+    addNotification({
+      title: 'Timer Finished',
+      desc: `${presetName} · ${formatCountdown(totalDurationSec)} completed`,
+      tag: 'TIMER',
+      toolId: 'timer',
+    });
   }, [addHistoryItem, timerStyle, stages, sequenceRounds, baseDurationSec, timerLabel]);
 
   useEffect(() => {
     if (!timerRunning || !timerEndTs || tickNow < timerEndTs) return;
 
     playChimeTone(muted, chimeTone);
+    if (!muted) playSound('notif');
     triggerHaptic('success');
 
     const timer = setTimeout(() => {
@@ -293,6 +323,7 @@ export default function TimerRoute() {
       setTimerRunning(false);
       setPausedRemainingMs(remainingMs);
       setTimerEndTs(null);
+      if (!muted) playSound('tap');
       triggerHaptic('light');
     } else {
       const ms = pausedRemainingMs > 0 ? pausedRemainingMs : activeStageDurationSec * 1000;
@@ -300,6 +331,7 @@ export default function TimerRoute() {
       setTimerRunning(true);
       setTimerEndTs(Date.now() + ms);
       setTimerDoneAlert(false);
+      if (!muted) playSound('tap');
       triggerHaptic('medium');
     }
   };
@@ -310,6 +342,7 @@ export default function TimerRoute() {
     setTimerDoneAlert(false);
     const sec = timerStyle === 'sequence' ? stages[stageIndex].durationSec : baseDurationSec;
     setPausedRemainingMs(sec * 1000);
+    if (!muted) playSound('op');
     triggerHaptic('light');
   };
 
