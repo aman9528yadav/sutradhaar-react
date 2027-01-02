@@ -36,6 +36,7 @@ import { BottomDock } from './components/BottomDock';
 import SettingsApp from '../settings/SettingsScreen';
 import { DynamicToast, NotificationsSheet } from './components/Overlays';
 import { ToolMountSheet } from './tools/toolRouter';
+import { AppLockGate } from '../components/AppLockGate';
 
 const DashboardShell: React.FC = () => {
   const { theme, isDark, toggleTheme } = useTheme();
@@ -238,6 +239,22 @@ const DashboardShell: React.FC = () => {
       <DynamicToast store={store} />
       <NotificationsSheet store={store} />
       <ToolMountSheet tool={store.activeTool} onClose={() => store.setActiveTool(null)} />
+      {store.pendingLockedTool && store.securityConfig.pinHash && (
+        <AppLockGate
+          visible
+          toolName={store.pendingLockedTool.name}
+          pinHash={store.securityConfig.pinHash}
+          biometricEnabled={store.securityConfig.biometricEnabled}
+          onCancel={() => store.setPendingLockedTool(null)}
+          onSuccess={() => {
+            const target = store.pendingLockedTool;
+            store.setPendingLockedTool(null);
+            if (target) {
+              store.proceedLaunchToolById(target.id, target.customLabel);
+            }
+          }}
+        />
+      )}
     </View>
   );
 };

@@ -24,6 +24,7 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
+  ChevronRight,
   Copy,
   Crown,
   Edit3,
@@ -505,11 +506,27 @@ export default function ProfileScreen({
             icon={<ShieldCheck size={15} color="#22C55E" />}
             label="Status"
             value="Active"
-            last
             textColor="#22C55E"
             mutedColor={theme.textMuted}
             borderColor={theme.border}
           />
+          <Pressable
+            onPress={() => router.push('/privacy')}
+            style={styles.detailRow}
+          >
+            <View style={styles.detailLeft}>
+              <KeyRound size={15} color={theme.skyText} />
+              <Text style={[styles.detailLabel, { color: theme.text }]}>
+                Privacy & Security
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={[styles.detailLabel, { color: theme.textMuted }]}>
+                Settings
+              </Text>
+              <ChevronRight size={15} color={theme.textMuted} />
+            </View>
+          </Pressable>
         </View>
 
         {/* App Activity Snapshot */}

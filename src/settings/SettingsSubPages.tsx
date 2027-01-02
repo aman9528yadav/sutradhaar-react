@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Platform,
   View,
   Text,
   TouchableOpacity,
@@ -7,6 +8,11 @@ import {
   StyleSheet
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
+import { SecuritySubPage } from './SecuritySubPage';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
+import * as DocumentPicker from 'expo-document-picker';
 import {
   Sun,
   Moon,
@@ -945,7 +951,67 @@ export function SubPageContent({
   }
 
   // 5. PRIVACY & SECURITY
+  const [activeSessionInfo, setActiveSessionInfo] = useState<{
+    email?: string;
+    device?: string;
+    signedInAt?: string;
+  } | null>(null);
+  const [loginHistory, setLoginHistory] = useState<
+    { id: string; email?: string; device: string; timestamp: string }[]
+  >([]);
+
+  useEffect(() => {
+    if (categoryId !== 'privacy') return;
+    Promise.all([
+      AsyncStorage.getItem('@sutradhaar_last_session'),
+      AsyncStorage.getItem('@sutradhaar_login_history'),
+    ])
+      .then(([sessionRaw, histRaw]) => {
+        if (sessionRaw) {
+          const s = JSON.parse(sessionRaw);
+          if (s?.email) {
+            setActiveSessionInfo({
+              email: s.email,
+              device:
+                Constants.deviceName ||
+                (Platform.OS === 'android'
+                  ? 'Android Device'
+                  : Platform.OS === 'ios'
+                    ? 'iPhone / iPad'
+                    : 'Web Browser'),
+              signedInAt: s.signedInAt,
+            });
+          } else {
+            setActiveSessionInfo(null);
+          }
+        } else {
+          setActiveSessionInfo(null);
+        }
+        if (histRaw) {
+          const h = JSON.parse(histRaw);
+          setLoginHistory(Array.isArray(h) ? h.slice(0, 4) : []);
+        } else {
+          setLoginHistory([]);
+        }
+      })
+      .catch(() => {});
+  }, [categoryId]);
+
   if (categoryId === 'privacy') {
+    const formatLoginTime = (iso?: string) => {
+      if (!iso) return 'Unknown time';
+      try {
+        return new Date(iso).toLocaleString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        });
+      } catch {
+        return iso;
+      }
+    };
     return (
       <>
         <SubPageSectionCard title="Account Protection" theme={theme}>
@@ -976,9 +1042,8 @@ export function SubPageContent({
         </SubPageSectionCard>
 
         <SubPageSectionCard title="Active Sessions" theme={theme}>
-          {devices.map((dev) => (
+          {activeSessionInfo ? (
             <View
-              key={dev.id}
               style={[
                 styles.deviceRow,
                 { backgroundColor: theme.subtleBox, borderColor: theme.subtleBorder }
@@ -990,67 +1055,84 @@ export function SubPageContent({
                   { backgroundColor: theme.card, borderColor: theme.subtleBorder }
                 ]}
               >
-                {dev.current ? (
-                  <Lock size={15} color="#10B981" />
-                ) : (
-                  <Laptop size={15} color={theme.subtext} />
-                )}
+                <Lock size={15} color="#10B981" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.deviceName, { color: theme.heading }]} numberOfLines={1}>
-                  {dev.name}
+                  {activeSessionInfo.device}
                 </Text>
                 <Text style={[styles.smallMeta, { color: theme.subtext }]} numberOfLines={1}>
-                  {dev.location}
+                  {activeSessionInfo.email} • {formatLoginTime(activeSessionInfo.signedInAt)}
                 </Text>
               </View>
-              {dev.current ? (
+              <View
+                style={[
+                  styles.statusPill,
+                  {
+                    backgroundColor: theme.isDark ? 'rgba(6, 78, 59, 0.55)' : '#ECFDF5',
+                    borderColor: theme.isDark ? '#065F46' : '#A7F3D0'
+                  }
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statusPillText,
+                    { color: theme.isDark ? '#6EE7B7' : '#047857' }
+                  ]}
+                >
+                  Active
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <Text style={[styles.smallMeta, { color: theme.subtext, paddingVertical: 8 }]}>
+              No active signed-in session. Sign in from Profile to see your live session.
+            </Text>
+          )}
+        </SubPageSectionCard>
+
+        <SubPageSectionCard title="Last 4 Logins" theme={theme}>
+          {loginHistory.length > 0 ? (
+            loginHistory.map((item) => (
+              <View
+                key={item.id}
+                style={[
+                  styles.deviceRow,
+                  { backgroundColor: theme.subtleBox, borderColor: theme.subtleBorder }
+                ]}
+              >
                 <View
                   style={[
-                    styles.statusPill,
-                    {
-                      backgroundColor: theme.isDark ? 'rgba(6, 78, 59, 0.55)' : '#ECFDF5',
-                      borderColor: theme.isDark ? '#065F46' : '#A7F3D0'
-                    }
+                    styles.deviceIconBox,
+                    { backgroundColor: theme.card, borderColor: theme.subtleBorder }
                   ]}
                 >
-                  <Text
-                    style={[
-                      styles.statusPillText,
-                      { color: theme.isDark ? '#6EE7B7' : '#047857' }
-                    ]}
-                  >
-                    Active
+                  <Laptop size={15} color={theme.subtext} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.deviceName, { color: theme.heading }]} numberOfLines={1}>
+                    {item.device}
+                  </Text>
+                  <Text style={[styles.smallMeta, { color: theme.subtext }]} numberOfLines={1}>
+                    {item.email ? `${item.email} • ` : ''}
+                    {formatLoginTime(item.timestamp)}
                   </Text>
                 </View>
-              ) : (
-                <TouchableOpacity
-                  activeOpacity={0.78}
-                  onPress={() => handleRevokeDevice(dev.id, dev.name)}
-                  style={[
-                    styles.revokeBtn,
-                    {
-                      borderColor: theme.isDark ? '#9F1239' : '#FECDD3',
-                      backgroundColor: theme.isDark ? 'rgba(136, 19, 55, 0.4)' : '#FFFFFF'
-                    }
-                  ]}
-                >
-                  <LogOut size={12} color={theme.isDark ? '#FDA4AF' : '#E11D48'} />
-                  <Text
-                    style={[
-                      styles.revokeText,
-                      { color: theme.isDark ? '#FDA4AF' : '#E11D48' }
-                    ]}
-                  >
-                    Revoke
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          ))}
+              </View>
+            ))
+          ) : (
+            <Text style={[styles.smallMeta, { color: theme.subtext, paddingVertical: 8 }]}>
+              No recent login history yet.
+            </Text>
+          )}
         </SubPageSectionCard>
       </>
     );
+  }
+
+  // 5b. SECURITY (PIN, Biometrics & Per-Tool App Lock)
+  if (categoryId === 'security') {
+    return <SecuritySubPage theme={theme} showToast={showToast} />;
   }
 
   // 6. SUTRADHAAR AI & WORKSPACE
@@ -1119,6 +1201,123 @@ export function SubPageContent({
     );
   }
 
+  const [storageInfo, setStorageInfo] = useState<{ bytes: number; keys: number }>({
+    bytes: 0,
+    keys: 0,
+  });
+  const [backupBusy, setBackupBusy] = useState(false);
+
+  const measureStorage = async () => {
+    try {
+      const keys = await AsyncStorage.getAllKeys();
+      if (!keys.length) {
+        setStorageInfo({ bytes: 0, keys: 0 });
+        return;
+      }
+      const pairs = await AsyncStorage.multiGet(keys);
+      const totalBytes = pairs.reduce(
+        (sum, [k, v]) => sum + (k ? k.length : 0) + (v ? v.length : 0),
+        0
+      );
+      setStorageInfo({ bytes: totalBytes, keys: keys.length });
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    if (categoryId === 'storage') {
+      measureStorage();
+    }
+  }, [categoryId]);
+
+  const formatBytes = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
+  const handleExportFullBackup = async () => {
+    if (backupBusy) return;
+    setBackupBusy(true);
+    try {
+      const keys = await AsyncStorage.getAllKeys();
+      const pairs = await AsyncStorage.multiGet(keys);
+      const data: Record<string, string | null> = {};
+      pairs.forEach(([k, v]) => {
+        data[k] = v;
+      });
+      const payload = JSON.stringify(
+        {
+          app: 'sutradhaar',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          keyCount: keys.length,
+          data,
+        },
+        null,
+        2
+      );
+      const fileName = `sutradhaar-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const uri = `${FileSystem.cacheDirectory}${fileName}`;
+      await FileSystem.writeAsStringAsync(uri, payload, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(uri, {
+          mimeType: 'application/json',
+          dialogTitle: 'Save Sutradhaar Backup',
+        });
+        showToast(`Backup ready (${keys.length} keys)`);
+      } else {
+        showToast(`Saved ${fileName}`);
+      }
+    } catch {
+      showToast('Failed to export backup');
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const handleImportFullBackup = async () => {
+    if (backupBusy) return;
+    setBackupBusy(true);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['application/json', '*/*'],
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled || !result.assets?.[0]?.uri) {
+        setBackupBusy(false);
+        return;
+      }
+      const raw = await FileSystem.readAsStringAsync(result.assets[0].uri, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
+      const parsed = JSON.parse(raw);
+      const dataObj = parsed?.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+      if (!dataObj || typeof dataObj !== 'object') {
+        showToast('Invalid backup file');
+        return;
+      }
+      const entries: [string, string][] = Object.entries(dataObj)
+        .filter(([, v]) => typeof v === 'string')
+        .map(([k, v]) => [k, v as string]);
+      if (!entries.length) {
+        showToast('Backup file has no data');
+        return;
+      }
+      await AsyncStorage.multiSet(entries);
+      await measureStorage();
+      showToast(`Restored ${entries.length} records`);
+    } catch {
+      showToast('Failed to restore backup');
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
   // 7. STORAGE, DATA & SUPPORT
   return (
     <>
@@ -1127,12 +1326,12 @@ export function SubPageContent({
           <View style={styles.inlineLabelRow}>
             <HardDrive size={15} color={theme.label} />
             <Text style={[styles.inlineLabel, { color: theme.heading }]}>
-              Workspace & Local Cache
+              App Data (Real Usage)
             </Text>
           </View>
           <View style={[styles.statusPill, { backgroundColor: theme.accentSoft, borderColor: 'transparent' }]}>
             <Text style={[styles.statusPillText, { color: theme.accentText }]}>
-              {142 + settings.cacheMB} MB / 5 GB
+              {formatBytes(storageInfo.bytes)}
             </Text>
           </View>
         </View>
@@ -1143,10 +1342,13 @@ export function SubPageContent({
             { flexDirection: 'row', backgroundColor: theme.isDark ? '#1E293B' : '#F1F5F9' }
           ]}
         >
-          <View style={{ width: '14%', height: '100%', backgroundColor: theme.accent }} />
-          {settings.cacheMB > 0 ? (
-            <View style={{ width: '7%', height: '100%', backgroundColor: '#FBBF24' }} />
-          ) : null}
+          <View
+            style={{
+              width: `${Math.min(100, Math.max(4, Math.round((storageInfo.bytes / (5 * 1024 * 1024)) * 100)))}%`,
+              height: '100%',
+              backgroundColor: theme.accent,
+            }}
+          />
         </View>
 
         <View style={styles.rowGap}>
@@ -1156,8 +1358,10 @@ export function SubPageContent({
               { backgroundColor: theme.subtleBox, borderColor: theme.subtleBorder }
             ]}
           >
-            <Text style={[styles.smallMeta, { color: theme.subtext }]}>Workspace Docs</Text>
-            <Text style={[styles.storageStatVal, { color: theme.heading }]}>142 MB</Text>
+            <Text style={[styles.smallMeta, { color: theme.subtext }]}>Stored Data</Text>
+            <Text style={[styles.storageStatVal, { color: theme.heading }]}>
+              {formatBytes(storageInfo.bytes)}
+            </Text>
           </View>
           <View
             style={[
@@ -1165,9 +1369,9 @@ export function SubPageContent({
               { backgroundColor: theme.subtleBox, borderColor: theme.subtleBorder }
             ]}
           >
-            <Text style={[styles.smallMeta, { color: theme.subtext }]}>Local Cache</Text>
+            <Text style={[styles.smallMeta, { color: theme.subtext }]}>Saved Keys</Text>
             <Text style={[styles.storageStatVal, { color: theme.heading }]}>
-              {settings.cacheMB} MB
+              {storageInfo.keys}
             </Text>
           </View>
         </View>
@@ -1185,25 +1389,29 @@ export function SubPageContent({
         <View style={styles.rowGap}>
           <TouchableOpacity
             activeOpacity={0.78}
-            onPress={() => showToast('Exported sutradhaar-workspace.json')}
+            disabled={backupBusy}
+            onPress={handleExportFullBackup}
             style={[
               styles.secondaryBtn,
-              { flex: 1, backgroundColor: theme.accentSoft, borderColor: 'transparent' }
+              { flex: 1, backgroundColor: theme.accentSoft, borderColor: 'transparent', opacity: backupBusy ? 0.6 : 1 }
             ]}
           >
             <Download size={14} color={theme.accentText} />
-            <Text style={[styles.secondaryBtnText, { color: theme.accentText }]}>Export JSON</Text>
+            <Text style={[styles.secondaryBtnText, { color: theme.accentText }]}>
+              {backupBusy ? 'Working...' : 'Export Backup'}
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.78}
-            onPress={() => showToast('Workspace backup restored')}
+            disabled={backupBusy}
+            onPress={handleImportFullBackup}
             style={[
               styles.secondaryBtn,
-              { flex: 1, borderColor: theme.subtleBorder, backgroundColor: theme.card }
+              { flex: 1, borderColor: theme.subtleBorder, backgroundColor: theme.card, opacity: backupBusy ? 0.6 : 1 }
             ]}
           >
             <Upload size={14} color={theme.subtext} />
-            <Text style={[styles.secondaryBtnText, { color: theme.label }]}>Import Backup</Text>
+            <Text style={[styles.secondaryBtnText, { color: theme.label }]}>Restore Backup</Text>
           </TouchableOpacity>
         </View>
 

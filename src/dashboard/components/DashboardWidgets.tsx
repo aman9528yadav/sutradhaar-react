@@ -342,7 +342,7 @@ export const FinanceBentoWidget: React.FC<{ store: AppStore }> = ({ store }) => 
           </SquircleIcon>
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardHeading, { color: theme.text }]}>Loan EMI</Text>
-            <Text style={monoText({ fontSize: 9.5, color: theme.skyText })}>Next • 10 Dec</Text>
+            <Text style={monoText({ fontSize: 9.5, color: theme.skyText })}>Calculate • Tap to open</Text>
           </View>
         </BentoCard>
 
@@ -352,7 +352,7 @@ export const FinanceBentoWidget: React.FC<{ store: AppStore }> = ({ store }) => 
           </SquircleIcon>
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardHeading, { color: theme.text }]}>Split Bill</Text>
-            <Text style={monoText({ fontSize: 9.5, color: '#14B8A6' })}>2 unsettled</Text>
+            <Text style={monoText({ fontSize: 9.5, color: '#14B8A6' })}>Split • Tap to open</Text>
           </View>
         </BentoCard>
       </View>
@@ -518,16 +518,16 @@ export const FocusRadarWidget: React.FC<{ store: AppStore }> = ({ store }) => {
                 {store.upiCopied ? 'Copied!' : 'Copy UPI'}
               </Text>
               <Text numberOfLines={1} style={monoText({ fontSize: 8, color: theme.textMuted })}>
-                amanyadav@okaxis
+                Tap to copy ID
               </Text>
             </View>
             <Copy size={12} color={theme.limeText} />
           </Pressable>
 
-          <Pressable onPress={() => store.launchToolById('qr', 'Opened Sutradhaar_5G Wi-Fi QR')} style={styles.rowBetween}>
+          <Pressable onPress={() => store.launchToolById('qr', 'Opened Wi-Fi QR')} style={styles.rowBetween}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Wifi size={12} color={theme.skyText} />
-              <Text style={{ fontFamily: FONTS.sansBold, fontSize: 9.5, color: theme.textMuted }}>Sutradhaar_5G</Text>
+              <Text style={{ fontFamily: FONTS.sansBold, fontSize: 9.5, color: theme.textMuted }}>Wi-Fi QR Hub</Text>
             </View>
             <ChevronRight size={12} color={theme.textMuted} />
           </Pressable>
@@ -557,7 +557,7 @@ export const VaultMandiWidget: React.FC<{ store: AppStore }> = ({ store }) => {
         </SquircleIcon>
         <View style={{ flex: 1 }}>
           <Text style={[styles.cardHeading, { color: theme.text }]}>Mandi Bhav</Text>
-          <Text style={monoText({ fontSize: 10, color: theme.limeText })}>₹2,425/qtl</Text>
+          <Text style={monoText({ fontSize: 10, color: theme.limeText })}>Rates • Tap to open</Text>
         </View>
       </BentoCard>
     </View>

@@ -38,13 +38,13 @@ import { SubPageContent } from './SettingsSubPages';
 import { useTheme } from '../dashboard/theme/ThemeContext';
 import { styles } from './styles';
 
-export default function App({ onBack, dashboardStore }: { onBack?: () => void; dashboardStore?: any }) {
+export default function App({ onBack, dashboardStore, initialCategory = null }: { onBack?: () => void; dashboardStore?: any; initialCategory?: string | null }) {
   const { isDark } = useTheme();
   const [settings, setSettings] = useState<SettingsState>(() => ({
     ...INITIAL_SETTINGS,
   }));
   const [devices, setDevices] = useState(INITIAL_DEVICES);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
 
   // App Update state machine
@@ -282,7 +282,9 @@ export default function App({ onBack, dashboardStore }: { onBack?: () => void; d
       case 'notifications':
         return settings.pushNotifications ? 'Push alerts enabled' : 'Notifications paused';
       case 'privacy':
-        return `${settings.twoFactorAuth ? '2FA On' : '2FA Off'} • ${devices.length} devices`;
+        return `${settings.twoFactorAuth ? '2FA On' : '2FA Off'} • Live session`;
+      case 'security':
+        return 'PIN lock & per-tool app lock';
       case 'ai':
         return `${settings.defaultAiModel.replace('Sutradhaar ', '')} • ${settings.workspaceDefaultView}`;
       case 'storage':

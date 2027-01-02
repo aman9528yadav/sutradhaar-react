@@ -124,6 +124,7 @@ export const CATEGORY_KEYWORDS: Record<string, string> = {
   updates: 'update version install download',
   notifications: 'push alerts notifications reminders',
   privacy: '2FA two factor biometric devices',
+  security: 'security pin lock app lock biometric fingerprint face id protect',
   ai: 'ai model workspace default view',
   storage: 'cache backup storage cloud',
 };
@@ -178,6 +179,16 @@ export const SETTINGS_CATEGORIES = [
     tileBgLight: '#FEF2F2',
     iconDark: '#EF4444',
     iconLight: '#B91C1C',
+  },
+  {
+    id: 'security',
+    title: 'Security',
+    subtitle: 'PIN lock, biometrics & app lock',
+    icon: Lock,
+    tileBgDark: 'rgba(16, 185, 129, 0.15)',
+    tileBgLight: '#ECFDF5',
+    iconDark: '#10B981',
+    iconLight: '#047857',
   },
   {
     id: 'ai',

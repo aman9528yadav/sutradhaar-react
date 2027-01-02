@@ -407,15 +407,54 @@ export default function AuthScreen({ onAuthenticated, onBack }) {
     }
 
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      if (email.trim().toLowerCase() === 'taken@sutradhaar.app') {
-        setBannerError('Incorrect password for taken@sutradhaar.app. Try resetting it.');
-        return;
+    setTimeout(async () => {
+      try {
+        const settingsRaw = await AsyncStorage.getItem('sutradhaar_settings_rn_v1');
+        const settingsParsed = settingsRaw ? JSON.parse(settingsRaw) : null;
+        const twoFactorEnabled = Boolean(settingsParsed?.twoFactorAuth);
+
+        if (savedSession?.password && savedSession?.email?.toLowerCase() === email.trim().toLowerCase()) {
+          if (password !== savedSession.password) {
+            setLoading(false);
+            setBannerError('Incorrect password. Please try again.');
+            return;
+          }
+        }
+
+        if (email.trim().toLowerCase() === 'taken@sutradhaar.app') {
+          setLoading(false);
+          setBannerError('Incorrect password for taken@sutradhaar.app. Try resetting it.');
+          return;
+        }
+
+        setLoading(false);
+        if (twoFactorEnabled) {
+          setOtpCode(['', '', '', '', '', '']);
+          setMode('2fa');
+        } else {
+          const session = {
+            name: savedSession?.name || email.split('@')[0],
+            email: email.trim(),
+            phone: savedSession?.phone || '',
+            password,
+            avatarUri: savedSession?.avatarUri,
+            workspace: savedSession?.workspace || 'Personal Workspace',
+          };
+          await persistSession(session);
+          onAuthenticated?.(session);
+        }
+      } catch {
+        setLoading(false);
+        const session = {
+          name: email.split('@')[0],
+          email: email.trim(),
+          password,
+          workspace: 'Personal Workspace',
+        };
+        await persistSession(session);
+        onAuthenticated?.(session);
       }
-      setOtpCode(['', '', '', '', '', '']);
-      setMode('2fa');
-    }, 750);
+    }, 550);
   };
 
   const handleSignUp = async () => {

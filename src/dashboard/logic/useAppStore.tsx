@@ -35,6 +35,11 @@ import {
 } from './derivations';
 import type { BudgetSummary, KhataSummary, WarrantySummary } from './derivations';
 import {
+  DEFAULT_SECURITY_CONFIG,
+  SecurityConfig,
+  loadSecurityConfig,
+} from '../../settings/securityStore';
+import {
   AppNotification,
   clearNotifications,
   dismissNotificationById,
@@ -81,6 +86,8 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
 
   const [upiCopied, setUpiCopied] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [securityConfig, setSecurityConfig] = useState<SecurityConfig>(DEFAULT_SECURITY_CONFIG);
+  const [pendingLockedTool, setPendingLockedTool] = useState<{ id: string; name: string; customLabel?: string } | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const habitToolStateRef = useRef<any | null>(null);
 
@@ -197,7 +204,7 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     ]);
   }, []);
 
-  const launchToolById = useCallback(
+  const proceedLaunchToolById = useCallback(
     (id: string, customLabel?: string) => {
       const found = ALL_TOOLS.find((t) => t.id === id);
       if (!found) return;
@@ -270,6 +277,21 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
       setActiveTool(found);
     },
     [logActivity, onLaunchTool]
+  );
+
+  const launchToolById = useCallback(
+    async (id: string, customLabel?: string) => {
+      const found = ALL_TOOLS.find((t) => t.id === id);
+      if (!found) return;
+      const latest = await loadSecurityConfig();
+      setSecurityConfig(latest);
+      if (latest.pinHash && latest.lockedToolIds.includes(id)) {
+        setPendingLockedTool({ id, name: found.name, customLabel });
+        return;
+      }
+      proceedLaunchToolById(id, customLabel);
+    },
+    [proceedLaunchToolById]
   );
 
   const togglePinTool = useCallback(
@@ -606,6 +628,10 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
     upiCopied, copyUpiId,
     toast, triggerToast,
     launchToolById,
+    proceedLaunchToolById,
+    securityConfig,
+    pendingLockedTool,
+    setPendingLockedTool,
     budgetSummary,
     khataSummary,
     warrantySummary,

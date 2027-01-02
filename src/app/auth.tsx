@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import AuthScreen from '../auth/auth';
 import ProfileScreen, { AuthSession, deriveSessionIdFromEmail } from '../auth/ProfileScreen';
 import { AuthTransitionKind, AuthTransitionOverlay } from '../auth/AuthTransitionOverlay';
 
 const SESSION_STORAGE_KEY = '@sutradhaar_last_session';
+const LOGIN_HISTORY_KEY = '@sutradhaar_login_history';
 
 export default function AuthRoute() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -67,6 +69,26 @@ export default function AuthRoute() {
                 sessionId: nextSession.sessionId || deriveSessionIdFromEmail(nextSession.email),
               };
               AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(enriched)).catch(() => {});
+              AsyncStorage.getItem(LOGIN_HISTORY_KEY)
+                .then((rawHist) => {
+                  const prev = rawHist ? JSON.parse(rawHist) : [];
+                  const deviceName =
+                    Constants.deviceName ||
+                    (Platform.OS === 'android'
+                      ? 'Android Device'
+                      : Platform.OS === 'ios'
+                        ? 'iPhone / iPad'
+                        : 'Web Browser');
+                  const entry = {
+                    id: `login-${Date.now()}`,
+                    email: enriched.email,
+                    device: deviceName,
+                    timestamp: nowIso,
+                  };
+                  const next = [entry, ...(Array.isArray(prev) ? prev : [])].slice(0, 4);
+                  return AsyncStorage.setItem(LOGIN_HISTORY_KEY, JSON.stringify(next));
+                })
+                .catch(() => {});
               setTransition({
                 kind: isSignup ? 'signup' : 'login',
                 name: enriched.name || enriched.email.split('@')[0],

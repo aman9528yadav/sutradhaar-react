@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Platform, StatusBar as RNStatusBar, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Platform, StatusBar as RNStatusBar, StyleSheet, Text, View } from 'react-native';
 import { Stack, ThemeProvider as NavigationThemeProvider, DarkTheme, DefaultTheme } from 'expo-router';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -21,6 +21,12 @@ import {
 import { ThemeProvider, useTheme } from '../dashboard/theme/ThemeContext';
 import { HistoryProvider } from '../history/HistoryStore';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { AppLockGate } from '../components/AppLockGate';
+import {
+  DEFAULT_SECURITY_CONFIG,
+  SecurityConfig,
+  loadSecurityConfig,
+} from '../settings/securityStore';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -91,13 +97,58 @@ export default function RootLayout() {
     JetBrainsMono_800ExtraBold,
   });
 
+  const [secConfig, setSecConfig] = useState<SecurityConfig>(DEFAULT_SECURITY_CONFIG);
+  const [masterLocked, setMasterLocked] = useState(false);
+  const [shieldActive, setShieldActive] = useState(false);
+  const [secReady, setSecReady] = useState(false);
+  const bgTimeRef = useRef<number | null>(null);
+  const secConfigRef = useRef<SecurityConfig>(DEFAULT_SECURITY_CONFIG);
+
   useEffect(() => {
-    if (fontsLoaded || fontError) {
+    loadSecurityConfig()
+      .then((cfg) => {
+        setSecConfig(cfg);
+        secConfigRef.current = cfg;
+        if (cfg.masterLockEnabled && cfg.pinHash) {
+          setMasterLocked(true);
+        }
+      })
+      .finally(() => setSecReady(true));
+  }, []);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', async (nextState) => {
+      if (nextState === 'background' || nextState === 'inactive') {
+        bgTimeRef.current = Date.now();
+        if (secConfigRef.current.shieldEnabled) {
+          setShieldActive(true);
+        }
+      } else if (nextState === 'active') {
+        setShieldActive(false);
+        const cfg = await loadSecurityConfig();
+        setSecConfig(cfg);
+        secConfigRef.current = cfg;
+        if (!cfg.masterLockEnabled || !cfg.pinHash) return;
+        if (cfg.autoLockTimeoutSec < 0) return;
+        if (bgTimeRef.current !== null) {
+          const elapsedSec = (Date.now() - bgTimeRef.current) / 1000;
+          if (elapsedSec >= cfg.autoLockTimeoutSec) {
+            setMasterLocked(true);
+          }
+        }
+        bgTimeRef.current = null;
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if ((fontsLoaded || fontError) && secReady) {
       SplashScreen.hideAsync().catch(() => {});
     }
-  }, [fontsLoaded, fontError]);
+  }, [fontsLoaded, fontError, secReady]);
 
-  if (!fontsLoaded && !fontError) {
+  if ((!fontsLoaded && !fontError) || !secReady) {
     return null;
   }
 
@@ -110,6 +161,40 @@ export default function RootLayout() {
               console.error('[Root ErrorBoundary]', error, errorInfo);
             }}>
               <RootNavigator />
+              {masterLocked && secConfig.pinHash && (
+                <AppLockGate
+                  visible
+                  toolName="Sutradhaar"
+                  pinHash={secConfig.pinHash}
+                  biometricEnabled={secConfig.biometricEnabled}
+                  onCancel={() => {}}
+                  onSuccess={() => setMasterLocked(false)}
+                />
+              )}
+              {shieldActive && (
+                <View
+                  style={[
+                    StyleSheet.absoluteFillObject,
+                    {
+                      backgroundColor: '#000000',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      zIndex: 9999,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: '#A3E635',
+                      fontSize: 16,
+                      fontWeight: '800',
+                      letterSpacing: 1.5,
+                    }}
+                  >
+                    SUTRADHAAR SHIELD
+                  </Text>
+                </View>
+              )}
             </ErrorBoundary>
           </HistoryProvider>
         </ThemeProvider>
