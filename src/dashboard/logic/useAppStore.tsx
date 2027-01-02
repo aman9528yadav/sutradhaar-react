@@ -191,6 +191,10 @@ export function useAppStore(onLaunchTool?: (id: string, tool: ToolItem) => void)
         router.push('/vault');
         return;
       }
+      if (found.id === 'docvault') {
+        router.push('/docvault');
+        return;
+      }
       if (found.id === 'habit') {
         router.push('/habit');
         return;

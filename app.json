@@ -36,7 +36,13 @@
       ],
       "@react-native-community/datetimepicker",
       "expo-sharing",
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Sutradhaar to unlock DocVault with Face ID."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
